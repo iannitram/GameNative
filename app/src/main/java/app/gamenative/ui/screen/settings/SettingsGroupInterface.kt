@@ -731,7 +731,13 @@ fun SettingsGroupInterface(
             },
         )
         if (useExternalStorage) {
-            var useDirectSdPath by rememberSaveable { mutableStateOf(PrefManager.useDirectSdPath) }
+            // Shown on only while All files access is held, so the switch never claims a feature that is inactive.
+            var useDirectSdPath by rememberSaveable {
+                mutableStateOf(
+                    PrefManager.useDirectSdPath &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager(),
+                )
+            }
             SettingsSwitch(
                 colors = settingsTileColorsAlt(),
                 title = { Text(text = stringResource(R.string.settings_interface_direct_sd_title)) },
