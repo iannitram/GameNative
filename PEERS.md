@@ -18,3 +18,4 @@ peer: Droid-Deck/DroidDeck | GPL-3.0 | Android Steam/Windows game launcher (Kotl
 
 | Here | From (repo and commit) | License | Credit |
 |---|---|---|---|
+| `app/src/main/java/app/gamenative/utils/RawStoragePath.kt` | Droid-Deck/DroidDeck PR #757, commit 6211faf (`SecondaryLibrary.contentPath` and `verifiedAlias`) | GPL-3.0 | credit comment at the top of the file; tests in `RawStoragePathTest.kt` port its `SecondaryLibraryTest` cases |
