@@ -1663,6 +1663,8 @@
     <string name="settings_interface_external_storage_title">Write to external storage</string>
     <string name="settings_interface_no_external_storage">No external storage detected</string>
     <string name="settings_interface_external_storage_subtitle">Save games to external storage</string>
+    <string name="settings_interface_direct_sd_title">Direct SD card access</string>
+    <string name="settings_interface_direct_sd_subtitle">Read games on an SD card through the raw mount, bypassing Android\'s slower storage layer. Needs All files access; restart the app after granting it.</string>
     <string name="settings_interface_storage_volume_title">Storage volume</string>
     <string name="settings_interface_download_server_title">Steam Download Server</string>
     <string name="settings_interface_restart_required_title">Restart Required</string>

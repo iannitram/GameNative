@@ -1,6 +1,7 @@
 package app.gamenative.ui.screen.settings
 
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
 import app.gamenative.ui.component.ThemedSlider
@@ -66,6 +67,7 @@ import app.gamenative.ui.enums.LibraryTab
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.ImageView
 import app.gamenative.utils.IconSwitcher
+import app.gamenative.utils.CustomGameScanner
 import app.gamenative.ui.component.settings.SettingsMenuLink
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -719,6 +721,21 @@ fun SettingsGroupInterface(
             },
         )
         if (useExternalStorage) {
+            var useDirectSdPath by rememberSaveable { mutableStateOf(PrefManager.useDirectSdPath) }
+            SettingsSwitch(
+                colors = settingsTileColorsAlt(),
+                title = { Text(text = stringResource(R.string.settings_interface_direct_sd_title)) },
+                subtitle = { Text(text = stringResource(R.string.settings_interface_direct_sd_subtitle)) },
+                state = useDirectSdPath,
+                onCheckedChange = {
+                    useDirectSdPath = it
+                    PrefManager.useDirectSdPath = it
+                    val hasAllFilesAccess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+                    if (it && !hasAllFilesAccess) {
+                        CustomGameScanner.requestManageExternalStoragePermission(ctx)
+                    }
+                },
+            )
             // Currently selected item
             var selectedIndex by rememberSaveable(dirs) {
                 mutableStateOf(

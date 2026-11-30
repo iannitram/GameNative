@@ -175,6 +175,8 @@ android {
     buildTypes {
         debug {
             isDebuggable = true
+            // Installs next to the store build; the app label comes from src/debug/res/values/strings.xml.
+            applicationIdSuffix = ".sdfast"
             isMinifyEnabled = false
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
