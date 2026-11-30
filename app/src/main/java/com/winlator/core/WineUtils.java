@@ -60,7 +60,7 @@ public abstract class WineUtils {
         for (String[] drive : container.drivesIterator()) {
             File linkTarget = new File(drive[1]);
             String path = linkTarget.getAbsolutePath();
-            if (!linkTarget.isDirectory() && path.endsWith("/" + BuildConfig.APPLICATION_ID + "/storage")) {
+            if (!linkTarget.isDirectory() && (path.endsWith("/app.gamenative/storage") || path.endsWith("/" + BuildConfig.APPLICATION_ID + "/storage"))) {
                 linkTarget.mkdirs();
                 FileUtils.chmod(linkTarget, 0771);
             }
@@ -89,10 +89,12 @@ public abstract class WineUtils {
             }
 
             // Create symlink from C:\Program Files (x86)\Steam\steamapps\common\{gameName} to actual game directory
-            // Re-pointed whenever the target differs, so old prefixes pick up the raw path and a revoked grant goes back to /storage.
+            // With a raw path in play the link is re-pointed whenever the target differs, so old prefixes pick it up
+            // and a revoked grant goes back to /storage. Without one, existing links are left alone as before.
             String runtimeGameDirectoryPath = RawStoragePath.rawPathFor(gameDirectoryPath);
+            boolean repoint = !runtimeGameDirectoryPath.equals(gameDirectoryPath);
             File steamGameLink = new File(steamCommonDir, gameName);
-            pointSymlinkAt(steamGameLink, runtimeGameDirectoryPath);
+            pointSymlinkAt(steamGameLink, runtimeGameDirectoryPath, repoint);
 
             // Check if _CommonRedist exists in the game directory and symlink it to Steamworks Shared
             File gameCommonRedist = new File(runtimeGameDirectoryPath, "_CommonRedist");
@@ -107,7 +109,7 @@ public abstract class WineUtils {
             // Create symlink from Steamworks Shared/_CommonRedist to game/_CommonRedist
             File steamworksCommonRedist = new File(steamworksSharedDir, "_CommonRedist");
             if (gameCommonRedist.exists() && gameCommonRedist.isDirectory()) {
-                if (pointSymlinkAt(steamworksCommonRedist, gameCommonRedist.getAbsolutePath())) {
+                if (pointSymlinkAt(steamworksCommonRedist, gameCommonRedist.getAbsolutePath(), repoint)) {
                     Log.d("WineUtils", "Created symlink from " + steamworksCommonRedist.getAbsolutePath() + " to " + gameCommonRedist.getAbsolutePath());
                 }
             } else if (!steamworksCommonRedist.exists()) {
@@ -124,15 +126,18 @@ public abstract class WineUtils {
     }
 
     /**
-     * Makes {@code link} a symlink to {@code target}, replacing a link that points elsewhere (including a
-     * dangling one). A real file or directory in the way is left alone, as before.
+     * Makes {@code link} a symlink to {@code target}. An existing link is replaced when it points elsewhere only if
+     * {@code repoint} is set or it currently points into the raw SD card mount (a revoked grant); otherwise it is
+     * left alone, as before. A real file or directory in the way is never touched.
      * @return true when the link was (re)created
      */
-    private static boolean pointSymlinkAt(File link, String target) {
+    private static boolean pointSymlinkAt(File link, String target, boolean repoint) {
         java.nio.file.Path linkPath = link.toPath();
         try {
             if (java.nio.file.Files.isSymbolicLink(linkPath)) {
-                if (target.equals(java.nio.file.Files.readSymbolicLink(linkPath).toString())) return false;
+                String existing = java.nio.file.Files.readSymbolicLink(linkPath).toString();
+                if (target.equals(existing)) return false;
+                if (!repoint && !existing.startsWith("/mnt/media_rw/") && link.exists()) return false;
                 link.delete();
             } else if (link.exists()) {
                 return false;

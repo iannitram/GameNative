@@ -1105,7 +1105,7 @@ object PerfSampler {
             return (
                 entries.firstOrNull { it.first == "A" }
                     ?: entries.firstOrNull { (_, path) ->
-                        !path.endsWith("/Download") && !path.endsWith("${BuildConfig.APPLICATION_ID}/storage")
+                        !path.endsWith("/Download") && !path.endsWith("app.gamenative/storage") && !path.endsWith("${BuildConfig.APPLICATION_ID}/storage")
                     }
                 )?.second
         }
