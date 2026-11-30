@@ -725,7 +725,8 @@ fun SettingsGroupInterface(
             var useDirectSdPath by rememberSaveable {
                 mutableStateOf(
                     PrefManager.useDirectSdPath &&
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager(),
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        Environment.isExternalStorageManager(),
                 )
             }
             SettingsSwitch(
