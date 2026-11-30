@@ -55,4 +55,21 @@ class PackagePathPatcherTest {
         assertEquals("app.gamenative", lib.readText())
         dir.deleteRecursively()
     }
+
+    @Test
+    fun coversSharedProtonLibsAndSkipsPrefixes() {
+        val dir = Files.createTempDirectory("ppp").toFile()
+        val ntdll = File(dir, "imagefs_shared/proton/p/lib/wine/aarch64-unix/ntdll.so").apply { parentFile!!.mkdirs() }
+        ntdll.writeBytes("/data/data/app.gamenative/files/imagefs/".toByteArray())
+        val versioned = File(dir, "imagefs/usr/lib/libfoo.so.1").apply { parentFile!!.mkdirs() }
+        versioned.writeBytes("app.gamenative".toByteArray())
+        val prefix = File(dir, "imagefs/home/xuser/.wine/x.so").apply { parentFile!!.mkdirs() }
+        prefix.writeBytes("app.gamenative".toByteArray())
+
+        assertEquals(2, PackagePathPatcher.patchImageFs(dir, "app.gamenat.sd"))
+        assertEquals("/data/data/app.gamenat.sd/files/imagefs/", ntdll.readText())
+        assertEquals("app.gamenat.sd", versioned.readText())
+        assertEquals("app.gamenative", prefix.readText())
+        dir.deleteRecursively()
+    }
 }

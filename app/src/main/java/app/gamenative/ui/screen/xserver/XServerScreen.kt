@@ -2614,6 +2614,8 @@ fun XServerScreen(
 
                             changeWineAudioDriver(xServerState.value.audioDriver, container, ImageFs.find(context))
                             setImagefsContainerVariant(context, container)
+                            // After every extraction step (imagefs, Proton, graphics driver), before Wine starts.
+                            PackagePathPatcher.patchImageFs(context)
                             PluviaApp.xEnvironment = setupXEnvironment(
                                 context,
                                 appId,
@@ -6328,8 +6330,6 @@ private suspend fun setupWineSystemFiles(
     }
 
     if (containerDataChanged) container.saveData()
-    // Runs after any imagefs (re)install above, so freshly extracted libraries are covered too.
-    PackagePathPatcher.patchImageFs(context)
 }
 
 private suspend fun applyGeneralPatches(
