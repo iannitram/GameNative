@@ -13,7 +13,20 @@ import timber.log.Timber
 object PackagePathPatcher {
     private const val TAG = "PackagePathPatcher"
     const val STORE_PACKAGE = "app.gamenative"
-    private const val INDEX_FILE = "package_path_patch.idx"
+    private const val INDEX_FILE = "package_path_patch.v2.idx"
+
+    // libredirect-bionic-wx.so stores the package name XORed with this key (decode_new_pkg_ctor).
+    internal const val REDIRECT_XOR_KEY = 0x5A
+
+    internal fun xor(bytes: ByteArray, key: Int) = ByteArray(bytes.size) { (bytes[it].toInt() xor key).toByte() }
+
+    /** Replaces both the plain and the XOR-encoded name. Returns null when nothing matched. */
+    fun patchBytes(data: ByteArray, from: String, to: String): ByteArray? {
+        val plain = replaceAll(data, from.toByteArray(), to.toByteArray())
+        val base = plain ?: data
+        val encoded = replaceAll(base, xor(from.toByteArray(), REDIRECT_XOR_KEY), xor(to.toByteArray(), REDIRECT_XOR_KEY))
+        return encoded ?: plain
+    }
 
     /** Returns a copy of [data] with every [from] replaced by [to], or null when nothing matched. */
     fun replaceAll(data: ByteArray, from: ByteArray, to: ByteArray): ByteArray? {
@@ -57,8 +70,6 @@ object PackagePathPatcher {
             Timber.tag(TAG).w("package %s is not %d characters; prebuilt paths stay unpatched", packageName, STORE_PACKAGE.length)
             return 0
         }
-        val from = STORE_PACKAGE.toByteArray()
-        val to = packageName.toByteArray()
         val indexFile = File(filesDir, INDEX_FILE)
         val known = readIndex(indexFile)
         val clean = HashMap<String, String>()
@@ -71,7 +82,7 @@ object PackagePathPatcher {
                 continue
             }
             try {
-                val result = replaceAll(lib.readBytes(), from, to)
+                val result = patchBytes(lib.readBytes(), STORE_PACKAGE, packageName)
                 if (result != null) {
                     writeReplacing(lib, result)
                     patched++

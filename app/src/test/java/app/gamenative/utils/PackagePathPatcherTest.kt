@@ -19,6 +19,16 @@ class PackagePathPatcherTest {
     }
 
     @Test
+    fun patchesXorEncodedName() {
+        val enc = PackagePathPatcher.xor(from, PackagePathPatcher.REDIRECT_XOR_KEY)
+        val input = "/data/data/app.gamenative/x\u0000".toByteArray() + enc
+        val out = PackagePathPatcher.patchBytes(input, "app.gamenative", "app.gamenat.sd")!!
+        val expected = "/data/data/app.gamenat.sd/x\u0000".toByteArray() + PackagePathPatcher.xor(to, PackagePathPatcher.REDIRECT_XOR_KEY)
+        assertArrayEquals(expected, out)
+        assertArrayEquals("app.gamenat.sd".toByteArray(), PackagePathPatcher.xor(out.copyOfRange(out.size - 14, out.size), 0x5A))
+    }
+
+    @Test
     fun returnsNullWhenNothingMatches() {
         assertNull(PackagePathPatcher.replaceAll("app.gamenativ".toByteArray(), from, to))
     }
