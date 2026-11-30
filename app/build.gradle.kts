@@ -27,6 +27,14 @@ val posthogHost: String = project.findProperty("POSTHOG_HOST") as String? ?: Sys
 val metaAppId: String = project.findProperty("META_APP_ID") as String? ?: System.getenv("META_APP_ID") ?: ""
 val productSku: String = project.findProperty("PRODUCT_SKU") as String? ?: System.getenv("PRODUCT_SKU") ?: ""
 
+// Debug installs beside the store build. The name keeps the store name's length (14) so
+// PackagePathPatcher can rewrite package paths baked into prebuilt imagefs libraries in place.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.applicationId.set("app.gamenat.sd")
+    }
+}
+
 room {
     schemaDirectory("$projectDir/schemas")
 }
@@ -175,8 +183,8 @@ android {
     buildTypes {
         debug {
             isDebuggable = true
-            // Installs next to the store build; the app label comes from src/debug/res/values/strings.xml.
-            applicationIdSuffix = ".sdfast"
+            // Installs next to the store build as app.gamenat.sd (set below); the label comes from
+            // src/debug/res/values/strings.xml.
             isMinifyEnabled = false
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")

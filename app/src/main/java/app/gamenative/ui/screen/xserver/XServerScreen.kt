@@ -180,6 +180,7 @@ import app.gamenative.utils.SteamHostAuth
 import app.gamenative.utils.SteamInstallScriptRegistry
 import app.gamenative.utils.RedistComponents
 import app.gamenative.utils.RedistInstallerExtractor
+import app.gamenative.utils.PackagePathPatcher
 import app.gamenative.utils.RawStoragePath
 import app.gamenative.utils.WinComponentInstall
 import app.gamenative.utils.BrightnessManager
@@ -6292,6 +6293,8 @@ private suspend fun setupWineSystemFiles(
     }
 
     if (containerDataChanged) container.saveData()
+    // Runs after any imagefs (re)install above, so freshly extracted libraries are covered too.
+    PackagePathPatcher.patchImageFs(context)
 }
 
 private suspend fun applyGeneralPatches(
