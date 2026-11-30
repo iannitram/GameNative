@@ -184,6 +184,8 @@ import app.gamenative.utils.SteamHostAuth
 import app.gamenative.utils.SteamInstallScriptRegistry
 import app.gamenative.utils.RedistComponents
 import app.gamenative.utils.RedistInstallerExtractor
+import app.gamenative.utils.PackagePathPatcher
+import app.gamenative.utils.RawStoragePath
 import app.gamenative.utils.WinComponentInstall
 import app.gamenative.utils.BrightnessManager
 import app.gamenative.utils.SteamTokenLogin
@@ -2612,6 +2614,8 @@ fun XServerScreen(
 
                             changeWineAudioDriver(xServerState.value.audioDriver, container, ImageFs.find(context))
                             setImagefsContainerVariant(context, container)
+                            // After every extraction step (imagefs, Proton, graphics driver), before Wine starts.
+                            PackagePathPatcher.patchImageFs(context)
                             PluviaApp.xEnvironment = setupXEnvironment(
                                 context,
                                 appId,
@@ -4753,6 +4757,12 @@ private fun setupXEnvironment(
         for (drive in container.drivesIterator()) {
             Timber.i("Binding drive ${drive[0]} with path of ${drive[1]}")
             bindingPaths.add(drive[1])
+            // proot (glibc) only resolves paths that are bound, so the raw SD card path needs its own bind.
+            val rawDrivePath = RawStoragePath.rawPathFor(drive[1])
+            if (rawDrivePath != drive[1]) {
+                Timber.i("Binding drive ${drive[0]} raw path $rawDrivePath")
+                bindingPaths.add(rawDrivePath)
+            }
         }
         guestProgramLauncherComponent.bindingPaths = bindingPaths.toTypedArray()
         guestProgramLauncherComponent.box64Version = container.box64Version
@@ -6152,6 +6162,8 @@ private suspend fun setupWineSystemFiles(
     onExtractFileListener: OnExtractFileListener?,
     gameSession: Boolean,
 ) {
+    // One verdict per SD card volume per launch, so a revoked grant or an ejected card is noticed.
+    RawStoragePath.resetCache()
     val imageFs = ImageFs.find(context)
     val appVersion = AppUtils.getVersionCode(context).toString()
     val imgVersion = imageFs.getVersion().toString()

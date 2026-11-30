@@ -19,8 +19,10 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
+import app.gamenative.BuildConfig;
 import app.gamenative.PrefManager;
 import app.gamenative.utils.PhysXLayout;
+import app.gamenative.utils.RawStoragePath;
 import timber.log.Timber;
 
 public abstract class WineUtils {
@@ -46,7 +48,7 @@ public abstract class WineUtils {
                 missingDrives += "D:" + android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
             }
             if (!currentDrives.contains("E:")) {
-                missingDrives += "E:/data/data/app.gamenative/storage";
+                missingDrives += "E:/data/data/" + BuildConfig.APPLICATION_ID + "/storage";
             }
             String updatedDrives = missingDrives + currentDrives;
             container.setDrives(updatedDrives);
@@ -58,11 +60,12 @@ public abstract class WineUtils {
         for (String[] drive : container.drivesIterator()) {
             File linkTarget = new File(drive[1]);
             String path = linkTarget.getAbsolutePath();
-            if (!linkTarget.isDirectory() && path.endsWith("/app.gamenative/storage")) {
+            if (!linkTarget.isDirectory() && (path.endsWith("/app.gamenative/storage") || path.endsWith("/" + BuildConfig.APPLICATION_ID + "/storage"))) {
                 linkTarget.mkdirs();
                 FileUtils.chmod(linkTarget, 0771);
             }
-            FileUtils.symlink(path, dosdevicesPath+"/"+drive[0].toLowerCase(Locale.ENGLISH)+":");
+            // Wine gets the raw SD card mount when it is proven to be the same directory; container.drives keeps /storage.
+            FileUtils.symlink(RawStoragePath.rawPathFor(path), dosdevicesPath+"/"+drive[0].toLowerCase(Locale.ENGLISH)+":");
 
             // Check if this is the A: drive (game directory)
             if (drive[0].equals("A")) {
@@ -76,7 +79,7 @@ public abstract class WineUtils {
 
         // Create Steam symlink if we found the game directory
         if (gameDirectoryPath != null) {
-            // Extract game name from path like "/data/data/app.gamenative/Steam/steamapps/common/GameName"
+            // Extract game name from path like "/data/data/<application id>/Steam/steamapps/common/GameName"
             String gameName = new File(gameDirectoryPath).getName();
 
             // Create the Steam directory structure in C: drive
@@ -86,13 +89,15 @@ public abstract class WineUtils {
             }
 
             // Create symlink from C:\Program Files (x86)\Steam\steamapps\common\{gameName} to actual game directory
+            // With a raw path in play the link is re-pointed whenever the target differs, so old prefixes pick it up
+            // and a revoked grant goes back to /storage. Without one, existing links are left alone as before.
+            String runtimeGameDirectoryPath = RawStoragePath.rawPathFor(gameDirectoryPath);
+            boolean repoint = !runtimeGameDirectoryPath.equals(gameDirectoryPath);
             File steamGameLink = new File(steamCommonDir, gameName);
-            if (!steamGameLink.exists()) {
-                FileUtils.symlink(gameDirectoryPath, steamGameLink.getAbsolutePath());
-            }
+            pointSymlinkAt(steamGameLink, runtimeGameDirectoryPath, repoint);
 
             // Check if _CommonRedist exists in the game directory and symlink it to Steamworks Shared
-            File gameCommonRedist = new File(gameDirectoryPath, "_CommonRedist");
+            File gameCommonRedist = new File(runtimeGameDirectoryPath, "_CommonRedist");
             Log.d("WineUtils", "Found _CommonRedist in game directory, creating Steamworks Shared symlink");
 
             // Create Steamworks Shared directory
@@ -103,14 +108,13 @@ public abstract class WineUtils {
 
             // Create symlink from Steamworks Shared/_CommonRedist to game/_CommonRedist
             File steamworksCommonRedist = new File(steamworksSharedDir, "_CommonRedist");
-            if (!steamworksCommonRedist.exists()) {
-                if (gameCommonRedist.exists() && gameCommonRedist.isDirectory()) {
-                    FileUtils.symlink(gameCommonRedist.getAbsolutePath(), steamworksCommonRedist.getAbsolutePath());
+            if (gameCommonRedist.exists() && gameCommonRedist.isDirectory()) {
+                if (pointSymlinkAt(steamworksCommonRedist, gameCommonRedist.getAbsolutePath(), repoint)) {
                     Log.d("WineUtils", "Created symlink from " + steamworksCommonRedist.getAbsolutePath() + " to " + gameCommonRedist.getAbsolutePath());
-                } else {
-                    gameCommonRedist.mkdirs();
-                    Log.d("WineUtils", "Created blank _CommonRedist folder");
                 }
+            } else if (!steamworksCommonRedist.exists()) {
+                gameCommonRedist.mkdirs();
+                Log.d("WineUtils", "Created blank _CommonRedist folder");
             }
 
             // Create the steamapps folder and ACF manifest
@@ -119,6 +123,30 @@ public abstract class WineUtils {
                 steamappsDir.mkdirs();
             }
         }
+    }
+
+    /**
+     * Makes {@code link} a symlink to {@code target}. An existing link is replaced when it points elsewhere only if
+     * {@code repoint} is set or it currently points into the raw SD card mount (a revoked grant); otherwise it is
+     * left alone, as before. A real file or directory in the way is never touched.
+     * @return true when the link was (re)created
+     */
+    private static boolean pointSymlinkAt(File link, String target, boolean repoint) {
+        java.nio.file.Path linkPath = link.toPath();
+        try {
+            if (java.nio.file.Files.isSymbolicLink(linkPath)) {
+                String existing = java.nio.file.Files.readSymbolicLink(linkPath).toString();
+                if (target.equals(existing)) return false;
+                if (!repoint && !existing.startsWith("/mnt/media_rw/") && link.exists()) return false;
+                link.delete();
+            } else if (link.exists()) {
+                return false;
+            }
+        } catch (IOException | RuntimeException e) {
+            Log.w("WineUtils", "Could not inspect " + link + ": " + e);
+        }
+        FileUtils.symlink(target, link.getAbsolutePath());
+        return true;
     }
 
     private static void setWindowMetrics(WineRegistryEditor registryEditor) {

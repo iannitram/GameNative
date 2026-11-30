@@ -27,6 +27,7 @@ import app.gamenative.utils.FexCodeMaps;
 import app.gamenative.utils.LsfgQuickMenuHelper;
 import app.gamenative.shadercache.FossilizeManager;
 import app.gamenative.utils.LsfgVkManager;
+import app.gamenative.utils.RawStoragePath;
 import com.winlator.box86_64.Box86_64Preset;
 import com.winlator.box86_64.Box86_64PresetManager;
 import com.winlator.container.Container;
@@ -71,6 +72,7 @@ import app.gamenative.BuildConfig;
 import app.gamenative.PluviaApp;
 import app.gamenative.events.AndroidEvent;
 import app.gamenative.service.SteamService;
+import timber.log.Timber;
 
 public class BionicProgramLauncherComponent extends GuestProgramLauncherComponent {
     private String guestExecutable;
@@ -112,6 +114,12 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         return BuildConfig.MODERN_ANDROID ? imageFs.getLibDir() + "/libredirect-bionic-wx-minimal.so" : null;
     }
 
+    /** The working directory on the raw SD card mount when that is proven safe, else the same directory. */
+    private static File rawWorkingDir(File dir) {
+        String raw = RawStoragePath.rawPathFor(dir.getPath());
+        return raw.equals(dir.getPath()) ? dir : new File(raw);
+    }
+
     private boolean fastExternalLoadingActive() {
         if (container == null || !container.isFasterExternalLoading() || isColorOs17()) return false;
         String ffpGameDir = null;
@@ -124,6 +132,11 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
                 }
                 break;
             }
+        }
+        if (ffpGameDir != null && !RawStoragePath.rawPathFor(ffpGameDir).equals(ffpGameDir)) {
+            // FFP keys on /storage/ paths and cannot help once Wine reads the raw mount.
+            Timber.tag("DirectSdPath").i("FFP off: %s is read through the raw mount", ffpGameDir);
+            return false;
         }
         return ffpGameDir != null && ffpGameDir.startsWith("/storage/")
                 && !ffpGameDir.startsWith("/storage/emulated/");
@@ -272,12 +285,13 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         // Get the number of enabled players directly from ControllerManager.
         for (int i = 0; i < MAX_PLAYERS; i++) {
             String memPath;
+            String imagefsTmp = environment.getContext().getFilesDir().getPath() + "/imagefs/tmp";
             if (i == 0) {
                 // Player 1 uses the original, non-numbered path that is known to work.
-                memPath = "/data/data/app.gamenative/files/imagefs/tmp/gamepad.mem";
+                memPath = imagefsTmp + "/gamepad.mem";
             } else {
                 // Players 2, 3, 4 use a 1-based index.
-                memPath = "/data/data/app.gamenative/files/imagefs/tmp/gamepad" + i + ".mem";
+                memPath = imagefsTmp + "/gamepad" + i + ".mem";
             }
 
             File memFile = new File(memPath);
@@ -313,6 +327,8 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
 
         // Use the ControllerManager's dynamic count for the environment variable
         envVars.put("EVSHIM_MAX_PLAYERS", String.valueOf(MAX_PLAYERS));
+        // evshim falls back to /data/data/app.gamenative/files, which is wrong for any other application id.
+        envVars.put("EVSHIM_BASE_PATH", context.getFilesDir().getPath());
         if (true) {
             envVars.put("EVSHIM_SHM_ID", 1);
         }
@@ -562,7 +578,8 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
             FileUtils.chmod(box64File, 0755);
         }
 
-        return ProcessHelper.exec(command, envVars.toStringArray(), workingDir != null ? workingDir : rootDir, (status) -> {
+        File execDir = workingDir != null ? rawWorkingDir(workingDir) : rootDir;
+        return ProcessHelper.exec(command, envVars.toStringArray(), execDir, (status) -> {
             synchronized (lock) {
                 pid = -1;
             }
