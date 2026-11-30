@@ -21,6 +21,8 @@ import com.winlator.xenvironment.EnvironmentComponent;
 import com.winlator.xenvironment.ImageFs;
 import com.winlator.xenvironment.XEnvironment;
 
+import app.gamenative.utils.RawStoragePath;
+
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
@@ -290,7 +292,13 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         if (proot32) envVars.put("PROOT_LOADER_32", nativeLibraryDir + "/libproot-loader32.so");
 
         // ProcessHelper.exec(nativeLibraryDir+"/libproot.so ulimit -a", envVars.toStringArray(), rootDir);
-        return ProcessHelper.exec(command, envVars.toStringArray(), workingDir != null ? workingDir : rootDir, (status) -> {
+        File execDir = workingDir;
+        if (execDir != null) {
+            // Same mapping as the dosdevices links: the raw SD card mount when proven safe (bound above).
+            String raw = RawStoragePath.rawPathFor(execDir.getPath());
+            if (!raw.equals(execDir.getPath())) execDir = new File(raw);
+        }
+        return ProcessHelper.exec(command, envVars.toStringArray(), execDir != null ? execDir : rootDir, (status) -> {
             Log.d("GuestProgramLauncherComponent", "Process terminated " + pid + " with status " + status);
             synchronized (lock) {
                 pid = -1;
