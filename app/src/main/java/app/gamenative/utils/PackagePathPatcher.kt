@@ -48,7 +48,7 @@ object PackagePathPatcher {
         return -1
     }
 
-    /** Patches the libraries under [filesDir]/imagefs for [packageName]. Safe to call on every launch. */
+    /** Patches the native libraries under imagefs and imagefs_shared. Safe to call on every launch. */
     fun patchImageFs(context: Context) = patchImageFs(context.filesDir, context.packageName)
 
     fun patchImageFs(filesDir: File, packageName: String): Int {
@@ -57,15 +57,13 @@ object PackagePathPatcher {
             Timber.tag(TAG).w("package %s is not %d characters; prebuilt paths stay unpatched", packageName, STORE_PACKAGE.length)
             return 0
         }
-        val imageFs = File(filesDir, "imagefs")
-        if (!imageFs.isDirectory) return 0
         val from = STORE_PACKAGE.toByteArray()
         val to = packageName.toByteArray()
         val indexFile = File(filesDir, INDEX_FILE)
         val known = readIndex(indexFile)
         val clean = HashMap<String, String>()
         var patched = 0
-        for (lib in candidates(imageFs)) {
+        for (lib in candidates(filesDir)) {
             val stamp = "${lib.length()}:${lib.lastModified()}"
             val path = lib.absolutePath
             if (known[path] == stamp) {
@@ -88,16 +86,19 @@ object PackagePathPatcher {
         return patched
     }
 
-    private fun candidates(imageFs: File): Sequence<File> {
-        val top = imageFs.listFiles { f -> f.isFile && f.name.endsWith(".so") }?.asSequence() ?: emptySequence()
-        val usrLib = File(imageFs, "usr/lib")
-        val nested = if (usrLib.isDirectory) {
-            usrLib.walkTopDown().filter { it.isFile && it.name.contains(".so") }
-        } else {
-            emptySequence()
-        }
-        return top + nested
-    }
+    // Native libraries under imagefs and imagefs_shared (Proton builds, components). Wine prefixes
+    // under home/ hold Windows files only and are skipped.
+    internal fun candidates(filesDir: File): Sequence<File> =
+        listOf("imagefs", "imagefs_shared").asSequence()
+            .map { File(filesDir, it) }
+            .filter { it.isDirectory }
+            .flatMap { root ->
+                root.walkTopDown()
+                    .onEnter { dir -> !(dir.name == "home" && dir.parentFile == root) }
+                    .filter { it.isFile && isSharedObject(it.name) }
+            }
+
+    internal fun isSharedObject(name: String) = name.endsWith(".so") || name.contains(".so.")
 
     // Write to a sibling and rename, so a process that has the old file mapped keeps its copy.
     private fun writeReplacing(target: File, bytes: ByteArray) {
