@@ -1714,6 +1714,13 @@ object PrefManager {
             setPref(EXTERNAL_STORAGE_PATH, "")
         }
 
+    private val USE_DIRECT_SD_PATH = booleanPreferencesKey("use_direct_sd_path")
+    var useDirectSdPath: Boolean
+        get() = getPref(USE_DIRECT_SD_PATH, true)
+        set(value) {
+            setPref(USE_DIRECT_SD_PATH, value)
+        }
+
     private val FETCH_STEAMGRIDDB_IMAGES = booleanPreferencesKey("fetch_steamgriddb_images")
     var fetchSteamGridDBImages: Boolean
         get() = getPref(FETCH_STEAMGRIDDB_IMAGES, true)
