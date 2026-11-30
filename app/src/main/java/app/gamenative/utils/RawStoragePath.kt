@@ -76,7 +76,8 @@ object RawStoragePath {
         candidate: File,
         readableAndWritable: (File) -> Boolean = { it.canRead() && it.canWrite() },
     ): File {
-        if (!candidate.isDirectory || !readableAndWritable(candidate)) return library
+        if (!candidate.isDirectory) return rejected(library, candidate, "not a directory")
+        if (!readableAndWritable(candidate)) return rejected(library, candidate, "not readable and writable")
         var created: File? = null
         return try {
             val token = UUID.randomUUID().toString()
@@ -84,11 +85,12 @@ object RawStoragePath {
             created = probe
             probe.writeText(token)
             val visible = File(library, probe.name)
-            if (visible.readText() != token) return library
-            if (!visible.delete() || probe.exists()) return library
+            if (visible.readText() != token) return rejected(library, candidate, "token mismatch")
+            if (!visible.delete()) return rejected(library, candidate, "delete through library failed")
+            if (probe.exists()) return rejected(library, candidate, "probe still visible after delete")
             candidate
         } catch (e: Exception) {
-            Timber.tag(TAG).d(e, "probe failed in %s", candidate)
+            Timber.tag(TAG).i(e, "probe failed in %s", candidate)
             library
         } finally {
             try {
@@ -97,6 +99,11 @@ object RawStoragePath {
                 Timber.tag(TAG).d(e, "could not remove probe file")
             }
         }
+    }
+
+    private fun rejected(library: File, candidate: File, reason: String): File {
+        Timber.tag(TAG).i("%s rejected for %s: %s", candidate, library, reason)
+        return library
     }
 
     /**
