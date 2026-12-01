@@ -180,6 +180,7 @@ import app.gamenative.utils.SteamHostAuth
 import app.gamenative.utils.SteamInstallScriptRegistry
 import app.gamenative.utils.RedistComponents
 import app.gamenative.utils.RedistInstallerExtractor
+import app.gamenative.utils.ElfNeededPatcher
 import app.gamenative.utils.PackagePathPatcher
 import app.gamenative.utils.RawStoragePath
 import app.gamenative.utils.WinComponentInstall
@@ -7010,6 +7011,8 @@ private suspend fun extractGraphicsDriverFiles(
                     } else {
                         extractGraphicsDriverComponent(context, wrapperComponentId, rootDir!!)
                     }
+                    // Upstream's rebuilt adrenotools libs list an unused libandroid.so as NEEDED; drop it.
+                    ElfNeededPatcher.patchWrapperLibs(File(rootDir, "usr/lib"))
                     // After success, save the new version so we don't re-extract next time.
                     container.putExtra("lastInstalledMainWrapper", mainWrapperSelection)
                     container.saveData()
