@@ -1,5 +1,6 @@
 package app.gamenative.utils
 
+import app.gamenative.service.store.StoreGames
 import android.content.Context
 import android.os.Build
 import app.gamenative.BuildConfig
@@ -163,6 +164,7 @@ object ContainerUtils {
             dxwrapperConfig = PrefManager.dxWrapperConfig,
             audioDriver = PrefManager.audioDriver,
             pulseaudioLowLatency = PrefManager.pulseaudioLowLatency,
+            gnaudioLowLatency = PrefManager.gnaudioLowLatency,
             micEnabled = PrefManager.micEnabled,
             wincomponents = PrefManager.winComponents,
             drives = PrefManager.drives,
@@ -190,7 +192,6 @@ object ContainerUtils {
             unpackFiles = PrefManager.unpackFiles,
             suspendPolicy = PrefManager.suspendPolicy,
             fasterExternalLoading = PrefManager.fasterExternalLoading,
-            disableLibredirect = PrefManager.disableLibredirect,
             wineVersion = PrefManager.wineVersion,
             emulator = PrefManager.emulator,
             fexcoreVersion = PrefManager.fexcoreVersion,
@@ -245,6 +246,7 @@ object ContainerUtils {
         PrefManager.dxWrapperConfig = containerData.dxwrapperConfig
         PrefManager.audioDriver = containerData.audioDriver
         PrefManager.pulseaudioLowLatency = containerData.pulseaudioLowLatency
+        PrefManager.gnaudioLowLatency = containerData.gnaudioLowLatency
         PrefManager.micEnabled = containerData.micEnabled
         PrefManager.winComponents = containerData.wincomponents
         PrefManager.drives = containerData.drives
@@ -298,7 +300,6 @@ object ContainerUtils {
         PrefManager.unpackFiles = containerData.unpackFiles
         PrefManager.suspendPolicy = containerData.suspendPolicy
         PrefManager.fasterExternalLoading = containerData.fasterExternalLoading
-        PrefManager.disableLibredirect = containerData.disableLibredirect
         PrefManager.portraitMode = containerData.portraitMode
         PrefManager.portraitBelowCutout = containerData.portraitBelowCutout
         PrefManager.sharpnessEffect = containerData.sharpnessEffect
@@ -376,14 +377,17 @@ object ContainerUtils {
             dxwrapperConfig = container.dxWrapperConfig,
             audioDriver = container.audioDriver,
             pulseaudioLowLatency = container.getPulseaudioLowLatency(),
+            gnaudioLowLatency = container.getGnaudioLowLatency(),
             micEnabled = container.getMicEnabled(),
             wincomponents = container.winComponents,
             drives = container.drives,
             execArgs = container.execArgs,
             executablePath = container.executablePath,
             showFPS = false,
-            launchRealSteam = container.isLaunchRealSteam,
-            launchBionicSteam = container.isLaunchBionicSteam,
+            launchRealSteam = container.isLaunchRealSteamSetting,
+            launchBionicSteam = container.isLaunchBionicSteamSetting,
+            enableAnticheat = container.isEnableAnticheat,
+            anticheatUserSet = container.isAnticheatUserSet,
             allowSteamUpdates = container.isAllowSteamUpdates,
             steamType = container.getSteamType(),
             cpuList = container.cpuList,
@@ -403,7 +407,6 @@ object ContainerUtils {
             language = container.language,
             sdlControllerAPI = container.isSdlControllerAPI,
             fasterExternalLoading = container.isFasterExternalLoading,
-            disableLibredirect = container.isDisableLibredirect,
             useSteamInput = useSteamInput,
             forceDlc = container.isForceDlc,
             localSavesOnly = container.isLocalSavesOnly,
@@ -710,6 +713,11 @@ object ContainerUtils {
                 "wincomponents" -> value?.let { updatedData.copy(wincomponents = it as? String ?: updatedData.wincomponents) } ?: updatedData
                 "videoMemorySize" -> value?.let { updatedData.copy(videoMemorySize = it as? String ?: updatedData.videoMemorySize) } ?: updatedData
                 "launchBionicSteam" -> value?.let { updatedData.copy(launchBionicSteam = it as? Boolean ?: updatedData.launchBionicSteam) } ?: updatedData
+                // a known config only offers the x86-64 switch; the user's own choice stays
+                "enableAnticheat" -> (value as? Boolean)
+                    ?.takeUnless { updatedData.anticheatUserSet }
+                    ?.let { updatedData.copy(enableAnticheat = it) }
+                    ?: updatedData
                 "launchRealSteam" -> value?.let { updatedData.copy(launchRealSteam = it as? Boolean ?: updatedData.launchRealSteam) } ?: updatedData
                 "steamType" -> value?.let { updatedData.copy(steamType = (it as? String)?.takeIf { s -> s.isNotBlank() } ?: updatedData.steamType) } ?: updatedData
                 "displayServer" -> value?.let { updatedData.copy(displayServer = it as? String ?: updatedData.displayServer) } ?: updatedData
@@ -767,8 +775,9 @@ object ContainerUtils {
         val previousSteamOfflineMode: Boolean = container.isSteamOfflineMode()
 
         val previousUnpackFiles: Boolean = container.isUnpackFiles
-        val previousLaunchBionicSteam: Boolean = container.isLaunchBionicSteam
-        val previousLaunchRealSteam: Boolean = container.isLaunchRealSteam
+        val previousLaunchBionicSteam: Boolean = container.isLaunchBionicSteamSetting
+        val previousLaunchRealSteam: Boolean = container.isLaunchRealSteamSetting
+        val previousAnticheat: Boolean = container.isAnticheatEnabled
         val userRegFile = File(container.rootDir, ".wine/user.reg")
         WineRegistryEditor(userRegFile).use { registryEditor ->
             registryEditor.setStringValue("Software\\Wine\\Direct3D", "renderer", containerData.renderer)
@@ -803,6 +812,7 @@ object ContainerUtils {
         container.dxWrapperConfig = containerData.dxwrapperConfig
         container.audioDriver = containerData.audioDriver
         container.setPulseaudioLowLatency(containerData.pulseaudioLowLatency)
+        container.setGnaudioLowLatency(containerData.gnaudioLowLatency)
         container.setMicEnabled(containerData.micEnabled)
         container.winComponents = containerData.wincomponents
         container.drives = containerData.drives
@@ -814,8 +824,11 @@ object ContainerUtils {
         container.isShowFPS = false
         container.isLaunchRealSteam = containerData.launchRealSteam
         container.isLaunchBionicSteam = containerData.launchBionicSteam
+        container.isEnableAnticheat = containerData.enableAnticheat
+        container.isAnticheatUserSet = containerData.anticheatUserSet
         if (previousLaunchBionicSteam != containerData.launchBionicSteam ||
-            previousLaunchRealSteam != containerData.launchRealSteam) {
+            previousLaunchRealSteam != containerData.launchRealSteam ||
+            previousAnticheat != container.isAnticheatEnabled) {
             container.setNeedsUnpacking(true)
         }
         container.isAllowSteamUpdates = containerData.allowSteamUpdates
@@ -830,7 +843,6 @@ object ContainerUtils {
         container.box64Preset = containerData.box64Preset
         container.isSdlControllerAPI = containerData.sdlControllerAPI
         container.isFasterExternalLoading = containerData.fasterExternalLoading
-        container.isDisableLibredirect = containerData.disableLibredirect
         container.putExtra("useSteamInput", containerData.useSteamInput)
         container.desktopTheme = containerData.desktopTheme
         container.graphicsDriverVersion = containerData.graphicsDriverVersion
@@ -1107,6 +1119,16 @@ object ContainerUtils {
                     defaultDrives
                 }
             }
+
+            else -> {
+                val installPath = StoreGames.installPath(extractGameIdFromContainerId(appId))
+                if (installPath != null) {
+                    val drive: Char = if (defaultDrives.contains("A:")) Container.getNextAvailableDriveLetter(defaultDrives) else 'A'
+                    "$defaultDrives$drive:$installPath"
+                } else {
+                    defaultDrives
+                }
+            }
         }
         Timber.d("Prepared container drives: $drives")
 
@@ -1250,6 +1272,7 @@ object ContainerUtils {
                 dxwrapperConfig = PrefManager.dxWrapperConfig,
                 audioDriver = PrefManager.audioDriver,
                 pulseaudioLowLatency = PrefManager.pulseaudioLowLatency,
+                gnaudioLowLatency = PrefManager.gnaudioLowLatency,
                 micEnabled = PrefManager.micEnabled,
                 wincomponents = PrefManager.winComponents,
                 drives = drives,
@@ -1296,7 +1319,6 @@ object ContainerUtils {
                 unpackFiles = PrefManager.unpackFiles,
                 suspendPolicy = PrefManager.suspendPolicy,
                 fasterExternalLoading = PrefManager.fasterExternalLoading,
-                disableLibredirect = PrefManager.disableLibredirect,
                 portraitMode = PrefManager.portraitMode,
                 portraitBelowCutout = PrefManager.portraitBelowCutout,
                 externalDisplayMode = PrefManager.externalDisplayInputMode,
@@ -1430,6 +1452,8 @@ object ContainerUtils {
                 val appIdInt = runCatching { extractGameIdFromContainerId(appId) }.getOrNull()
                 if (appIdInt != null) AmazonService.getInstallPathByAppId(appIdInt) else null
             }
+
+            else -> StoreGames.installPath(extractGameIdFromContainerId(appId))
         }
 
         val resolvedGameFolderPath = if (gameSource == GameSource.CUSTOM_GAME) {
@@ -1447,6 +1471,8 @@ object ContainerUtils {
                 GameSource.AMAZON ->
                     runCatching { extractGameIdFromContainerId(appId) }.getOrNull()
                         ?.let { AmazonService.updateInstallPath(it, resolvedGameFolderPath) }
+                GameSource.EA, GameSource.UBISOFT ->
+                    runBlocking { StoreGames.updateInstallPath(extractGameIdFromContainerId(appId), resolvedGameFolderPath) }
                 else -> {}
             }
         }
@@ -1578,6 +1604,18 @@ object ContainerUtils {
         }.onFailure {
             Timber.tag("ContainerUtils").w(it, "html5 origin storage cleanup failed appId=%s", appId)
         }
+        // a page that ran at its own origin kept its storage in a profile of its own.
+        runCatching {
+            app.gamenative.html5.host.Html5PageProfiles.remove(context, appId)
+        }.onFailure {
+            Timber.tag("ContainerUtils").w(it, "html5 page profile cleanup failed appId=%s", appId)
+        }
+        // or in the default profile, where WebView has no profiles.
+        runCatching {
+            app.gamenative.html5.host.Html5DefaultProfilePages.clear(context, appId, uninstall = true)
+        }.onFailure {
+            Timber.tag("ContainerUtils").w(it, "html5 default-profile page cleanup failed appId=%s", appId)
+        }
 
         runCatching {
             deleteHtml5ControlsProfileIfOrphan(context, appId)
@@ -1617,9 +1655,28 @@ object ContainerUtils {
         }.onFailure {
             Timber.tag("ContainerUtils").w(it, "LS purge enqueue failed appId=%s", appId)
         }
+        deleteOriginFiles(context, origin)
+        // inbound-gate marker: a reinstall's cloud restore writes backdated mtimes that look older than a
+        // stale marker, so launch-sync would skip and stale OPFS would win.
+        runCatching {
+            app.gamenative.html5.savesync.Html5SaveSyncService.clearSyncState(context, appId)
+        }.onFailure {
+            Timber.tag("ContainerUtils").w(it, "sync-state marker cleanup failed appId=%s", appId)
+        }
+        // fs-authoritative marker. permanent otherwise, so a reinstall (or a different build of the
+        // title) keeps skipping chromium LS/IDB sync from a decision made on the old install.
+        runCatching {
+            app.gamenative.html5.savesync.Html5FsAuthoritative.clear(context, appId)
+        }.onFailure {
+            Timber.tag("ContainerUtils").w(it, "fs-authoritative marker cleanup failed appId=%s", appId)
+        }
+    }
+
+    // an origin's IndexedDB and OPFS files in the default profile.
+    internal fun deleteOriginFiles(context: Context, origin: String) {
         val defaultDir = File(context.dataDir, "app_webview/Default")
         val idbDir = File(defaultDir, "IndexedDB")
-        val prefix = app.gamenative.html5.host.WebViewOrigin.levelDbPrefix(appId)
+        val prefix = app.gamenative.html5.savesync.OriginCodec.filenameFromUrl(origin)
         for (suffix in listOf("indexeddb.leveldb", "indexeddb.blob")) {
             val target = File(idbDir, "$prefix.$suffix")
             runCatching {
@@ -1643,20 +1700,6 @@ object ContainerUtils {
             }
         }.onFailure {
             Timber.tag("ContainerUtils").w(it, "OPFS bucket cleanup failed origin=%s", origin)
-        }
-        // inbound-gate marker: a reinstall's cloud restore writes backdated mtimes that look older than a
-        // stale marker, so launch-sync would skip and stale OPFS would win.
-        runCatching {
-            app.gamenative.html5.savesync.Html5SaveSyncService.clearSyncState(context, appId)
-        }.onFailure {
-            Timber.tag("ContainerUtils").w(it, "sync-state marker cleanup failed appId=%s", appId)
-        }
-        // fs-authoritative marker. permanent otherwise, so a reinstall (or a different build of the
-        // title) keeps skipping chromium LS/IDB sync from a decision made on the old install.
-        runCatching {
-            app.gamenative.html5.savesync.Html5FsAuthoritative.clear(context, appId)
-        }.onFailure {
-            Timber.tag("ContainerUtils").w(it, "fs-authoritative marker cleanup failed appId=%s", appId)
         }
     }
 
@@ -1768,15 +1811,7 @@ object ContainerUtils {
      * Extracts the game source from a container ID string
      */
     fun extractGameSourceFromContainerId(containerId: String): GameSource {
-        return when {
-            containerId.startsWith("STEAM_") -> GameSource.STEAM
-            containerId.startsWith("CUSTOM_GAME_") -> GameSource.CUSTOM_GAME
-            containerId.startsWith("GOG_") -> GameSource.GOG
-            containerId.startsWith("EPIC_") -> GameSource.EPIC
-            containerId.startsWith("AMAZON_") -> GameSource.AMAZON
-            // Add other platforms here..
-            else -> GameSource.STEAM // default fallback
-        }
+        return GameSource.fromContainerId(containerId) ?: GameSource.STEAM
     }
 
     fun isLocalSavesOnly(context: Context, appId: String): Boolean {
@@ -1792,6 +1827,7 @@ object ContainerUtils {
         GameSource.AMAZON,
         GameSource.CUSTOM_GAME,
         -> true
+        else -> StoreGames.isStore(gameSource)
     }
 
     /**
@@ -1806,6 +1842,7 @@ object ContainerUtils {
             GameSource.GOG -> GOGService.getGOGGameOf(gameId.toString())?.title
             GameSource.EPIC -> EpicService.getEpicGameOf(gameId)?.title
             GameSource.AMAZON -> AmazonService.getAmazonGameByAppId(gameId)?.title
+            GameSource.EA, GameSource.UBISOFT -> StoreGames.title(gameId)
             GameSource.CUSTOM_GAME -> {
                 val customAppId = "${GameSource.CUSTOM_GAME.name}_$gameId"
                 CustomGameScanner.getFolderPathFromAppId(customAppId)

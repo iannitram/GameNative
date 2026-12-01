@@ -1,5 +1,7 @@
 package app.gamenative.ui.screen.xserver
 
+import app.gamenative.service.store.StoreGames
+import app.gamenative.service.store.StoreLaunch
 import android.app.Activity
 import android.content.Context
 import android.database.ContentObserver
@@ -27,6 +29,7 @@ import android.hardware.input.InputManager
 import android.view.InputDevice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import app.gamenative.audio.GameNativeAudio
 import app.gamenative.BuildConfig
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -164,6 +167,7 @@ import app.gamenative.utils.DebugRunParamsHolder
 import app.gamenative.utils.ExecutableSelectionUtils
 import app.gamenative.utils.FexCodeCaches
 import app.gamenative.utils.FexCodeMaps
+import app.gamenative.utils.FexCodePages
 import app.gamenative.utils.LsfgQuickMenuHelper
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.utils.ManifestComponentHelper
@@ -254,6 +258,7 @@ import com.winlator.xenvironment.components.ALSAServerComponent
 import com.winlator.xenvironment.components.BionicProgramLauncherComponent
 import com.winlator.xenvironment.components.GlibcProgramLauncherComponent
 import com.winlator.xenvironment.components.GuestProgramLauncherComponent
+import com.winlator.xenvironment.components.LinuxFexHybrid
 import com.winlator.xenvironment.components.NetworkInfoUpdateComponent
 import com.winlator.xenvironment.components.MicrophoneComponent
 import com.winlator.xenvironment.components.PulseAudioComponent
@@ -485,16 +490,38 @@ private fun extractExecutableBasename(path: String): String {
     return normalizeProcessName(path)
 }
 
-private fun windowMatchesExecutable(window: Window, targetExecutable: String): Boolean {
+private fun windowMatchesExecutable(window: Window, targetExecutable: String, byProcess: Boolean = false): Boolean {
     if (targetExecutable.isBlank()) return false
     val normalizedTarget = normalizeProcessName(targetExecutable)
     val candidates = listOf(window.name, window.className)
-    return candidates.any { candidate ->
+    val byName = candidates.any { candidate ->
         candidate.split('\u0000')
             .asSequence()
             .map { normalizeProcessName(it) }
             .any { it == normalizedTarget }
     }
+    return byName || (byProcess && processRunsExecutable(window.processId, normalizedTarget))
+}
+
+/** Command lines of the processes that mapped windows of the x86-64 Wine, by process id. */
+private val x64WindowCommandLines = java.util.concurrent.ConcurrentHashMap<Int, String>()
+
+/**
+ * The x86-64 Wine of a hybrid launch names its windows steam_proton or steam_app_<id> instead of the
+ * executable, so its windows are matched through the process that owns them. The command line is read
+ * when the window is mapped, since the process can be gone by the time the window is unmapped.
+ */
+private fun rememberX64WindowProcess(window: Window) {
+    if (window.processId <= 0 || !window.className.startsWith("steam_")) return
+    runCatching { String(File("/proc/${window.processId}/cmdline").readBytes()) }.getOrNull()
+        ?.let { x64WindowCommandLines[window.processId] = it }
+}
+
+private fun processRunsExecutable(pid: Int, normalizedTarget: String): Boolean {
+    if (pid <= 0) return false
+    val args = x64WindowCommandLines[pid]
+        ?: runCatching { String(File("/proc/$pid/cmdline").readBytes()) }.getOrNull() ?: return false
+    return args.split('\u0000').any { normalizeProcessName(it) == normalizedTarget }
 }
 
 private val REAL_STEAM_PROCESSES = setOf(
@@ -515,6 +542,7 @@ private val REAL_STEAM_PROCESSES = setOf(
 private var realSteamGameExecutable = ""
 private var realSteamRockstarDirectory: File? = null
 private var realSteamUbisoftDirectory: File? = null
+private var storeLaunchEnvironment: Map<String, String> = emptyMap()
 
 /** The launch entry's working directory for the stub, when that entry is the exe being launched. */
 private fun ubisoftWorkDir(launchInfo: LaunchInfo?, exePath: String, gameRootWindows: String): String? {
@@ -1084,7 +1112,7 @@ fun XServerScreen(
         val targetExecutable = extractExecutableBasename(
             rockstarExecutable ?: if (container.isLaunchRealSteam && realSteamGameExecutable.isNotEmpty()) realSteamGameExecutable else container.executablePath,
         )
-        if (!windowMatchesExecutable(window, targetExecutable)) return
+        if (!windowMatchesExecutable(window, targetExecutable, LinuxFexHybrid.isEnabled(container))) return
         Timber.i("Exit watch started for $targetExecutable (unmapped class=${window.className})")
 
         ui.exitWatchJob = CoroutineScope(Dispatchers.IO).launch {
@@ -2181,6 +2209,7 @@ fun XServerScreen(
                 usrGlibc,
                 mouseDragCompatibility,
             )
+            xServerToUse.setFreeExtensionResourcesOnClose(LinuxFexHybrid.isEnabled(container))
 
             // VirGL containers always need GL (shared EGL context for the
             // VirGL passthrough). Default to the legacy GL renderer for all
@@ -2423,6 +2452,7 @@ fun XServerScreen(
 
                         override fun onMapWindow(window: Window) {
                             if (getxServer().isDesktopWindow(window)) refreshTouchTransform()
+                            if (LinuxFexHybrid.isEnabled(container)) rememberX64WindowProcess(window)
                             if (window.isApplicationWindow()) runCatching { windowActivity.onWindowMapped(window) }
                             Timber.i(
                                 "onMapWindow:" +
@@ -2584,6 +2614,11 @@ fun XServerScreen(
                                         }
                                     }
                                 }
+                            }
+                            if (xServerState.value.audioDriver == Container.AUDIO_DRIVER_GNAUDIO) {
+                                GameNativeAudio.install(context, container, xServerState.value.wineInfo)
+                            } else {
+                                GameNativeAudio.uninstall(context)
                             }
                             extractArm64ecInputDLLs(context, container) // REQUIRED: Uses updated xinput1_3 main.c from x86_64 build, prevents crashes with 3+ players, avoids need for input shim dlls.
                             extractx86_64InputDlls(context, container)
@@ -4717,6 +4752,7 @@ private fun setupXEnvironment(
 
         envVars.putAll(container.envVars)
         if (container.isLoadMods && !bootToContainer && !testGraphics) ModDllOverrides.apply(container, envVars)
+        StoreLaunch.applyEnvironment(envVars, storeLaunchEnvironment)
         immersiveHooks?.windowsVr?.afterContainerEnvironmentMerged(envVars, container)
         envVars.remove("DXVK_FRAME_RATE")
         envVars.remove("VKD3D_FRAME_RATE")
@@ -4777,7 +4813,8 @@ private fun setupXEnvironment(
                 containerVariantChanged = containerVariantChanged,
                 onError = onGameLaunchError
             )
-            if (container.isLaunchHeadlessSteam && gameSource == GameSource.STEAM && !bootToContainer) {
+            // Hybrid runs the game's files as shipped; the pass rewrites the executable.
+            if (container.isLaunchHeadlessSteam && gameSource == GameSource.STEAM && !bootToContainer && !LinuxFexHybrid.isEnabled(container)) {
                 runSteamHostCegPass(appId, imageFs, guestProgramLauncherComponent, onGameLaunchError)
             }
             if (guestProgramLauncherComponent is BionicProgramLauncherComponent && !bootToContainer && !testGraphics) {
@@ -4835,12 +4872,17 @@ private fun setupXEnvironment(
 
     // Microphone support is published through PulseAudio (module-pipe-source), which Wine/Proton's
     // winepulse.drv enumerates as a normal recording device. Opt-in per container.
-    val micEnabled = container.getMicEnabled() && PulseAudioComponent.isMicModuleAvailable(context)
+    val micEnabled = container.getMicEnabled() &&
+        xServerState.value.audioDriver != Container.AUDIO_DRIVER_GNAUDIO &&
+        PulseAudioComponent.isMicModuleAvailable(context)
     if (container.getMicEnabled() && !micEnabled) {
         Timber.w("Microphone enabled for this container but module-pipe-source.so is missing; skipping")
     }
 
-    if (xServerState.value.audioDriver == "alsa") {
+    if (xServerState.value.audioDriver == Container.AUDIO_DRIVER_GNAUDIO) {
+        envVars.put("ALSA_CONFIG_PATH", GameNativeAudio.configPath(context))
+        envVars.put("GNAUDIO_LOW_LATENCY", if (container.gnaudioLowLatency) "1" else "0")
+    } else if (xServerState.value.audioDriver == "alsa") {
         envVars.put("ANDROID_ALSA_SERVER", imageFs.getRootDir().getPath() + UnixSocketConfig.ALSA_SERVER_PATH)
         envVars.put("ANDROID_ASERVER_USE_SHM", "true")
         val options = ALSAClient.Options.fromKeyValueSet(null)
@@ -5116,6 +5158,7 @@ private fun getWineStartCommand(
 ): String {
     realSteamRockstarDirectory = null
     realSteamUbisoftDirectory = null
+    storeLaunchEnvironment = emptyMap()
     val tempDir = File(container.getRootDir(), ".wine/drive_c/windows/temp")
     FileUtils.clear(tempDir)
 
@@ -5192,8 +5235,10 @@ private fun getWineStartCommand(
             return "\"explorer.exe\""
         }
 
+        // A Rockstar title starts through the stand-in, which starts the game with these arguments.
+        realSteamRockstarDirectory = File(game.installPath).takeIf { RockstarLaunchSupport.servesEpicCopy(context.filesDir, it) }
         // Use container's configured executable path if available, otherwise auto-detect and persist
-        val exePath = if (container.executablePath.isNotEmpty()) {
+        val exePath = realSteamRockstarDirectory?.let(RockstarHelperDeployment::executable) ?: if (container.executablePath.isNotEmpty()) {
             container.executablePath
         } else {
             val detectedPath = runBlocking {
@@ -5440,6 +5485,18 @@ private fun getWineStartCommand(
         }
 
         return launchCommand
+    } else if (StoreGames.isStore(gameSource)) {
+        val game = StoreGames.game(gameId)?.takeIf { it.isInstalled }
+        val store = game?.let { StoreGames.adapter(it) }
+        if (game == null || store == null) {
+            Timber.tag("XServerScreen").e("Cannot launch $appId: not installed")
+            return "\"explorer.exe\""
+        }
+        if (gameSource == GameSource.UBISOFT) realSteamUbisoftDirectory = File(game.installPath)
+        val launch = store.launchCommand(context, container, game, StoreGames.windowsDir(container, game.installPath))
+        launch.workingDir?.let { guestProgramLauncherComponent.workingDir = it }
+        storeLaunchEnvironment = launch.environment
+        return launch.command
     } else if (isCustomGame) {
         // For Custom Games, we can launch even without appLaunchInfo
         // Use the executable path from container config. If missing, try to auto-detect
@@ -5747,8 +5804,12 @@ private fun exit(
             // Keeps this session's maps for the on-device compile before the upload deletes them; the compile runs on its own.
             runCatching { app.gamenative.utils.FexCodeCaches.afterSession(appContext, container, sessionLauncher) }
                 .onFailure { Timber.w(it, "Code cache compile could not start") }
+            // Read before the map upload deletes the maps it sent.
+            val codePages = runCatching { FexCodePages.collect(appContext, container) }.getOrNull()
             runCatching { FexCodeMaps.uploadAfterSession(appContext, container, appId, sessionLengthSec) }
                 .onFailure { Timber.w(it, "Code map upload failed") }
+            runCatching { FexCodePages.uploadAfterSession(appContext, container, appId, codePages) }
+                .onFailure { Timber.w(it, "Code page upload failed") }
         }
     }
     // A step judged a crash comes off now that Wine is down, not at the next launch.
@@ -5940,7 +6001,9 @@ private fun unpackExecutableFile(
             // a:/.../GameDir/orig_dll_path.txt  (same dir as the EXE inside A:)
             val origTxtFile  = File("${imageFs.wineprefix}/dosdevices/a:/orig_dll_path.txt")
 
-            if (origTxtFile.exists()) {
+            if (LinuxFexHybrid.isEnabled(container)) {
+                Timber.i("Skipping interface generation (hybrid launch)")
+            } else if (origTxtFile.exists()) {
                 val relDllPaths = origTxtFile.readLines().map { it.trim() }.filter { it.isNotBlank() }
                 if (relDllPaths.isNotEmpty()) {
                     Timber.i("Found ${relDllPaths.size} DLL path(s) in orig_dll_path.txt")
@@ -7301,12 +7364,11 @@ private fun changeWineAudioDriver(audioDriver: String, container: Container, ima
         val rootDir = imageFs.rootDir
         val userRegFile = File(rootDir, ImageFs.WINEPREFIX + "/user.reg")
         WineRegistryEditor(userRegFile).use { registryEditor ->
-            if (audioDriver == "alsa") {
-                registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "alsa")
-            } else if (audioDriver == "pulseaudio") {
-                registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "pulse")
-            } else if (audioDriver == "disabled") {
-                registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "")
+            when (audioDriver) {
+                "alsa", Container.AUDIO_DRIVER_GNAUDIO ->
+                    registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "alsa")
+                "pulseaudio" -> registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "pulse")
+                "disabled" -> registryEditor.setStringValue("Software\\Wine\\Drivers", "Audio", "")
             }
         }
         container.putExtra("audioDriver", audioDriver)

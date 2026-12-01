@@ -272,8 +272,6 @@
     <string name="processor_affinity">Processor Affinity</string>
     <string name="faster_external_loading_title">Faster loading from external storage</string>
     <string name="faster_external_loading_subtitle">Can significantly speed up game boot from external storage, but may cause issues in some games</string>
-    <string name="disable_libredirect_title">Disable libredirect</string>
-    <string name="disable_libredirect_subtitle">May improve performance but may also cause unexpected issues</string>
     <string name="disable_epic_overlay_title">Disable Epic Overlay</string>
     <string name="disable_epic_overlay_subtitle">Disables the EOS overlay and CEF renderer to prevent memory exhaustion crashes in certain games</string>
     <string name="bring_to_front">Bring to Front</string>
@@ -956,6 +954,7 @@
     <string name="pulseaudio_suspend_behavior_thread">Suspend via Thread (Default)</string>
     <string name="pulseaudio_suspend_behavior_pactl">Suspend via Pactl (Powersave)</string>
     <string name="pulseaudio_low_latency">PulseAudio Low Latency Mode</string>
+    <string name="gnaudio_low_latency">GNAudio Low Latency Mode</string>
     <string name="microphone_input">Microphone Input</string>
     <string name="microphone_input_description">Expose the device microphone to Wine/Proton as a recording device. Requires the microphone permission.</string>
     <string name="show_fps">Show FPS</string>
@@ -976,7 +975,18 @@
     <string name="local_saves_only">Local saves only</string>
     <string name="local_saves_only_description">Disable cloud save sync for this game and keep saves on device only</string>
     <string name="launch_steam_client_beta">Launch Steam Client</string>
-    <string name="launch_steam_client_description">Headless is recommended\nRequired for EA, Rockstar, Ubisoft and other launchers\nEnables multiplayer and fixes DRM and controller issues</string>
+    <string name="launch_steam_client_description">Headless is recommended\nRequired for EA, Rockstar, Ubisoft and other launchers\nEnables multiplayer and fixes DRM and controller issues\nAlso needed for anti-cheat</string>
+    <string name="anticheat_title">Enable anti-cheat</string>
+    <string name="anticheat_description">Enables anti-cheat for games that have opted in to Proton (Steam Deck) support</string>
+    <string name="anticheat_wine_unsupported">This Wine version cannot run games with anti-cheat. Choose Proton 11.0-3 or newer in the container settings.</string>
+    <string name="anticheat_download_failed">The download of the anti-cheat files failed. Check your connection and try again.</string>
+    <string name="anticheat_steam_sign_in">Sign in to Steam to play this game with anti-cheat, then try again.</string>
+    <string name="anticheat_runtime_download_failed">The anti-cheat runtime could not be downloaded from Steam. Try again.</string>
+    <string name="anticheat_incomplete">The anti-cheat files are incomplete. Try again.</string>
+    <string name="anticheat_warning_title">This game uses anti-cheat</string>
+    <string name="anticheat_warning_message">GameNative can run this game with the same anti-cheat components that the Steam Deck uses. The game does not officially support this device, so your account could be banned. GameNative accepts no responsibility for bans or other actions on your account.\n\nYou can also play without anti-cheat. Online play will probably not work then.</string>
+    <string name="anticheat_warning_accept">I understand the risk and accept it</string>
+    <string name="anticheat_warning_play_without">Play without anti-cheat</string>
     <string name="steam_starting">Starting Steam…</string>
     <string name="steam_logging_in">Logging in to Steam…</string>
     <string name="steam_connecting">Connecting to Steam servers… this can take a minute on a slow network</string>
@@ -1266,7 +1276,19 @@
     <string name="settings_emulation_title">Emulation</string>
     <string name="settings_accounts_title">Game launcher accounts</string>
     <string name="settings_accounts_signed_out">Not signed in</string>
-    <string name="settings_accounts_ea_title">EA account</string>
+    <string name="tab_ea" translatable="false">EA</string>
+    <string name="tab_ubisoft" translatable="false">Ubisoft</string>
+    <string name="settings_accounts_store_title">%1$s account</string>
+    <string name="store_preparing">Preparing %1$s…</string>
+    <string name="store_launch_failed_title">%1$s could not start the game</string>
+    <string name="store_install_unsupported">This %1$s game cannot be installed in GameNative yet.</string>
+    <string name="store_install_sizes_failed">Could not read the download size. Check your connection and try again.</string>
+    <string name="store_library_signed_out">Sign in to %1$s to see your library</string>
+    <string name="store_unavailable">%1$s is not available in this version of GameNative yet.</string>
+    <string name="store_sign_in">Sign in</string>
+    <string name="store_sign_in_failed">%1$s sign-in failed: %2$s</string>
+    <string name="store_sign_in_to">Sign in to %1$s</string>
+    <string name="store_sign_out_of">Sign out of %1$s</string>
     <string name="settings_accounts_rockstar_title">Rockstar account</string>
     <string name="settings_accounts_ubisoft_title">Ubisoft account</string>
     <string name="settings_accounts_ubisoft_uploads_title">Upload Ubisoft cloud saves</string>
@@ -1420,8 +1442,8 @@
     <string name="settings_emulation_default_config_dialog_title">Default Container Config</string>
     <string name="settings_emulation_auto_apply_known_config_title">Auto-apply known config</string>
     <string name="settings_emulation_auto_apply_known_config_subtitle">Automatically apply recommended settings for Steam games on first launch</string>
-    <string name="settings_emulation_fex_code_map_upload_title">Upload FEX code maps</string>
-    <string name="settings_emulation_fex_code_map_upload_subtitle">Sends which code blocks of a game\'s executables ran, no personal data. Usually less than 1 MB per game.</string>
+    <string name="settings_emulation_fex_code_map_upload_title">Upload FEX code data</string>
+    <string name="settings_emulation_fex_code_map_upload_subtitle">Sends which code blocks of a game\'s executables ran and the code FEX translated for them, no personal data. Also sends which code pages a game changed while it ran, and how a code region was entered. Usually less than 5 MB per game.</string>
     <string name="settings_emulation_fex_code_cache_use_title">Use FEX code caches (experimental)</string>
     <string name="settings_emulation_fex_code_cache_use_subtitle">Can speed up launches and reduce CPU usage, may use a few hundred MB per game and adds an additional step when launching games</string>
     <string name="settings_emulation_box64_presets_title">Box64 Presets</string>
@@ -1641,6 +1663,8 @@
 
     <!-- Settings: Interface Group -->
     <string name="settings_interface_title">Interface</string>
+    <string name="settings_interface_network_connectivity_title">Launcher connectivity notification</string>
+    <string name="settings_interface_network_connectivity_subtitle">Toggle connectivity notification in the main launcher when Steam disconnects or reconnects.</string>
     <string name="settings_interface_external_links_title">Open web links externally</string>
     <string name="settings_interface_external_links_subtitle">Links open with your main web browser</string>
     <string name="settings_interface_hide_statusbar_title">Hide status bar when not in game</string>
@@ -2221,6 +2245,12 @@
     <string name="rockstar_link_done">Steam account linked to Rockstar</string>
     <string name="rockstar_link_failed">Could not link the Steam account: %1$s</string>
     <string name="rockstar_link_unchecked">Could not check the Steam link. Sign out of Rockstar in Settings and sign in again to retry.</string>
+    <string name="rockstar_epic_link_refused">This Rockstar account is linked to a different Epic Games account.</string>
+    <string name="rockstar_epic_link_title">Link Epic Games account?</string>
+    <string name="rockstar_epic_link_text">Link your Epic Games account %1$s to Rockstar account %2$s so this game can be played here. Rockstar does not allow this link to be undone later.</string>
+    <string name="rockstar_epic_link_done">Epic Games account linked to Rockstar</string>
+    <string name="rockstar_epic_link_failed">Could not link the Epic Games account: %1$s</string>
+    <string name="rockstar_epic_link_unchecked">Could not check the Epic Games link. Sign out of Rockstar in Settings and sign in again to retry.</string>
     <string name="ea_login_required_title">EA sign-in required</string>
     <string name="ea_login_success">Signed in to EA as %1$s</string>
     <string name="ea_login_failed">EA sign-in failed: %1$s</string>

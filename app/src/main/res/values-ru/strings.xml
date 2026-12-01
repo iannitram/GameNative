@@ -98,6 +98,7 @@
     <string name="pulseaudio_suspend_behavior_thread">Приостановка через поток (По умолчанию)</string>
     <string name="pulseaudio_suspend_behavior_pactl">Приостановка через Pactl (Энергосбережение)</string>
     <string name="pulseaudio_low_latency">Режим низкой задержки PulseAudio</string>
+    <string name="gnaudio_low_latency">Режим низкой задержки GNAudio</string>
     <string name="microphone_input">Микрофонный вход</string>
     <string name="microphone_input_description">Предоставляет микрофон устройства Wine/Proton как устройство записи. Требуется разрешение на микрофон.</string>
     <string name="auth_webview_title">Авторизация</string>
@@ -640,6 +641,12 @@
     <string name="rockstar_link_done">Учетная запись Steam привязана к Rockstar</string>
     <string name="rockstar_link_failed">Не удалось привязать учетную запись Steam: %1$s</string>
     <string name="rockstar_link_unchecked">Не удалось проверить привязку Steam. Выйдите из Rockstar в Настройках и войдите снова, чтобы повторить попытку.</string>
+    <string name="rockstar_epic_link_refused">Эта учетная запись Rockstar привязана к другой учетной записи Epic Games.</string>
+    <string name="rockstar_epic_link_title">Привязать учетную запись Epic Games?</string>
+    <string name="rockstar_epic_link_text">Привяжите свою учетную запись Epic Games %1$s к учетной записи Rockstar %2$s, чтобы играть в эту игру здесь. Rockstar не позволяет отменить эту привязку позже.</string>
+    <string name="rockstar_epic_link_done">Учетная запись Epic Games привязана к Rockstar</string>
+    <string name="rockstar_epic_link_failed">Не удалось привязать учетную запись Epic Games: %1$s</string>
+    <string name="rockstar_epic_link_unchecked">Не удалось проверить привязку Epic Games. Выйдите из Rockstar в Настройках и войдите снова, чтобы повторить попытку.</string>
     <string name="ea_login_required_title">Требуется вход в EA</string>
     <string name="ea_login_success">Выполнен вход в EA как %1$s</string>
     <string name="ea_login_failed">Не удалось войти в EA: %1$s</string>
@@ -705,7 +712,18 @@
     <string name="launch_dependency_failed_message">Ошибка загрузки требуемого компонента. Пожалуйста, попробуйте позже.</string>
     <string name="launch_dependency_failed_title">Ошибка загрузки зависимости запуска</string>
     <string name="launch_steam_client_beta">Запустить Steam Client</string>
-    <string name="launch_steam_client_description">Рекомендуется Headless\nТребуется для EA, Rockstar, Ubisoft и других лаунчеров\nВключает мультиплеер и устраняет проблемы с DRM и контроллером</string>
+    <string name="launch_steam_client_description">Рекомендуется Headless\nТребуется для EA, Rockstar, Ubisoft и других лаунчеров\nВключает мультиплеер и устраняет проблемы с DRM и контроллером\nТакже требуется для античита</string>
+    <string name="anticheat_title">Включить античит</string>
+    <string name="anticheat_description">Включает античит в играх, которые включили поддержку Proton (Steam Deck)</string>
+    <string name="anticheat_wine_unsupported">Эта версия Wine не может запускать игры с античитом. Выберите Proton 11.0-3 или новее в настройках контейнера.</string>
+    <string name="anticheat_download_failed">Не удалось загрузить файлы античита. Проверьте подключение и повторите попытку.</string>
+    <string name="anticheat_steam_sign_in">Войдите в Steam, чтобы играть в эту игру с античитом, затем повторите попытку.</string>
+    <string name="anticheat_runtime_download_failed">Не удалось загрузить из Steam среду выполнения античита. Повторите попытку.</string>
+    <string name="anticheat_incomplete">Файлы античита неполные. Повторите попытку.</string>
+    <string name="anticheat_warning_title">Эта игра использует античит</string>
+    <string name="anticheat_warning_message">GameNative может запустить эту игру с теми же компонентами античита, которые использует Steam Deck. Игра официально не поддерживает это устройство, поэтому ваш аккаунт могут заблокировать. GameNative не несёт ответственности за блокировки и другие меры в отношении вашего аккаунта.\n\nМожно играть и без античита. Сетевая игра тогда, скорее всего, работать не будет.</string>
+    <string name="anticheat_warning_accept">Я понимаю риск и принимаю его</string>
+    <string name="anticheat_warning_play_without">Играть без античита</string>
     <string name="steam_starting">Запуск Steam…</string>
     <string name="steam_logging_in">Вход в Steam…</string>
     <string name="steam_connecting">Подключение к серверам Steam… в медленной сети это может занять минуту</string>
@@ -1206,8 +1224,8 @@ https://gamenative.app
     <string name="settings_download_speed">Скорость загрузки</string>
     <string name="settings_downloads_title">Загрузки</string>
     <string name="settings_emulation_auto_apply_known_config_subtitle">Автоматически применять рекомендуемые настройки для игр Steam при первом запуске</string>
-	<string name="settings_emulation_fex_code_map_upload_title">Отправлять карты кода FEX</string>
-	<string name="settings_emulation_fex_code_map_upload_subtitle">Отправляет сведения о том, какие блоки кода исполняемых файлов игры выполнялись, без личных данных. Обычно менее 1 МБ на игру.</string>
+	<string name="settings_emulation_fex_code_map_upload_title">Отправлять данные кода FEX</string>
+	<string name="settings_emulation_fex_code_map_upload_subtitle">Отправляет сведения о том, какие блоки кода исполняемых файлов игры выполнялись, и код, который FEX для них транслировал, без личных данных. Также отправляет, какие страницы кода игра изменила во время работы и как выполнялся вход в область кода. Обычно менее 5 МБ на игру.</string>
 	<string name="settings_emulation_fex_code_cache_use_title">Использовать кэш кода FEX (экспериментально)</string>
 	<string name="settings_emulation_fex_code_cache_use_subtitle">Может ускорить запуск и снизить нагрузку на процессор, может занимать несколько сотен МБ на игру и добавляет дополнительный шаг при запуске игр</string>
     <string name="settings_emulation_auto_apply_known_config_title">Автоматически применять известную конфигурацию</string>
@@ -1235,7 +1253,17 @@ https://gamenative.app
     <string name="settings_emulation_title">Эмуляция</string>
     <string name="settings_accounts_title">Учётные записи игровых лаунчеров</string>
     <string name="settings_accounts_signed_out">Вход не выполнен</string>
-    <string name="settings_accounts_ea_title">Учётная запись EA</string>
+    <string name="settings_accounts_store_title">Учётная запись %1$s</string>
+    <string name="store_preparing">Подготовка %1$s…</string>
+    <string name="store_launch_failed_title">%1$s не удалось запустить игру</string>
+    <string name="store_install_unsupported">Эту игру %1$s пока нельзя установить в GameNative.</string>
+    <string name="store_install_sizes_failed">Не удалось получить размер загрузки. Проверьте подключение и повторите попытку.</string>
+    <string name="store_library_signed_out">Войдите в %1$s, чтобы увидеть свою библиотеку</string>
+    <string name="store_unavailable">%1$s пока недоступен в этой версии GameNative.</string>
+    <string name="store_sign_in">Войти</string>
+    <string name="store_sign_in_failed">Не удалось войти в %1$s: %2$s</string>
+    <string name="store_sign_in_to">Войти в %1$s</string>
+    <string name="store_sign_out_of">Выйти из %1$s</string>
     <string name="settings_accounts_rockstar_title">Учётная запись Rockstar</string>
     <string name="settings_accounts_ubisoft_title">Аккаунт Ubisoft</string>
     <string name="settings_accounts_ubisoft_uploads_title">Загружать сохранения в облако Ubisoft</string>
@@ -1564,6 +1592,8 @@ https://gamenative.app
     </plurals>
 
     <string name="settings_interface_title">Интерфейс</string>
+    <string name="settings_interface_network_connectivity_title">Уведомление о подключении в лаунчере</string>
+    <string name="settings_interface_network_connectivity_subtitle">Включает или выключает уведомление о подключении в главном лаунчере, когда Steam отключается или переподключается.</string>
     <string name="settings_interface_wifi_only_subtitle">Предотвратить загрузки по сотовым данным</string>
     <string name="settings_interface_wifi_only_title">Загружать только через Wi-Fi/LAN</string>
     <string name="settings_language">Язык</string>
@@ -3137,8 +3167,6 @@ https://gamenative.app
     <string name="nexus_placement_rule_range">Правила размещения %1$d–%2$d из %3$d</string>
     <string name="faster_external_loading_title">Быстрая загрузка с внешнего накопителя</string>
     <string name="faster_external_loading_subtitle">Может значительно ускорить запуск игр с внешнего накопителя, но может вызывать проблемы в некоторых играх</string>
-    <string name="disable_libredirect_title">Отключить libredirect</string>
-    <string name="disable_libredirect_subtitle">Может повысить производительность, но также может вызвать непредвиденные проблемы</string>
     <string name="disable_epic_overlay_title">Отключить оверлей Epic</string>
     <string name="disable_epic_overlay_subtitle">Отключает оверлей EOS и рендерер CEF, чтобы предотвратить вылеты из-за нехватки памяти в некоторых играх</string>
     <string name="binding_mode_simultaneous">Одновременно</string>

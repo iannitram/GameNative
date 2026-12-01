@@ -746,6 +746,7 @@
     <string name="pulseaudio_suspend_behavior_thread">透過執行緒暫停（預設）</string>
     <string name="pulseaudio_suspend_behavior_pactl">透過 Pactl 暫停（省電）</string>
     <string name="pulseaudio_low_latency">PulseAudio 低延遲模式</string>
+    <string name="gnaudio_low_latency">GNAudio 低延遲模式</string>
     <string name="microphone_input">麥克風輸入</string>
     <string name="microphone_input_description">將裝置麥克風作為錄音裝置提供給 Wine/Proton。需要麥克風權限。</string>
     <string name="show_fps">顯示幀率</string>
@@ -774,7 +775,18 @@
     <string name="achievement_position_top_right">右上</string>
     <string name="achievement_position_bottom_left">左下</string>
     <string name="achievement_position_bottom_right">右下</string>
-    <string name="launch_steam_client_description">建議使用 Headless\nEA、Rockstar、Ubisoft 等啟動器必需\n啟用多人遊戲並修復 DRM 和控制器問題</string>
+    <string name="launch_steam_client_description">建議使用 Headless\nEA、Rockstar、Ubisoft 等啟動器必需\n啟用多人遊戲並修復 DRM 和控制器問題\n反作弊也需要啟用此項</string>
+    <string name="anticheat_title">啟用反作弊</string>
+    <string name="anticheat_description">為已啟用 Proton（Steam Deck）支援的遊戲啟用反作弊</string>
+    <string name="anticheat_wine_unsupported">此 Wine 版本無法執行帶有反作弊的遊戲。請在容器設定中選擇 Proton 11.0-3 或更新版本。</string>
+    <string name="anticheat_download_failed">反作弊檔案下載失敗。請檢查網路連線後再試一次。</string>
+    <string name="anticheat_steam_sign_in">請登入 Steam 以使用反作弊遊玩此遊戲，然後再試一次。</string>
+    <string name="anticheat_runtime_download_failed">無法從 Steam 下載反作弊執行環境。請再試一次。</string>
+    <string name="anticheat_incomplete">反作弊檔案不完整。請再試一次。</string>
+    <string name="anticheat_warning_title">此遊戲使用反作弊</string>
+    <string name="anticheat_warning_message">GameNative 可以使用與 Steam Deck 相同的反作弊元件執行此遊戲。此遊戲並未正式支援本裝置，因此您的帳號可能會遭到封鎖。對於封鎖或針對您帳號的其他處置，GameNative 概不負責。\n\n您也可以不使用反作弊進行遊戲，但線上遊玩很可能無法運作。</string>
+    <string name="anticheat_warning_accept">我了解並接受此風險</string>
+    <string name="anticheat_warning_play_without">不使用反作弊進行遊戲</string>
     <string name="steam_starting">正在啟動 Steam…</string>
     <string name="steam_logging_in">正在登入 Steam…</string>
     <string name="steam_connecting">正在連線至 Steam 伺服器… 網路較慢時可能需要一分鐘</string>
@@ -1040,7 +1052,17 @@
     <string name="settings_emulation_title">模擬設定</string>
     <string name="settings_accounts_title">遊戲啟動器帳戶</string>
     <string name="settings_accounts_signed_out">未登入</string>
-    <string name="settings_accounts_ea_title">EA 帳戶</string>
+    <string name="settings_accounts_store_title">%1$s 帳戶</string>
+    <string name="store_preparing">正在準備 %1$s…</string>
+    <string name="store_launch_failed_title">%1$s 無法啟動遊戲</string>
+    <string name="store_install_unsupported">此 %1$s 遊戲暫時無法在 GameNative 中安裝。</string>
+    <string name="store_install_sizes_failed">無法讀取下載大小。請檢查網路連線後再試一次。</string>
+    <string name="store_library_signed_out">登入 %1$s 以檢視你的遊戲庫</string>
+    <string name="store_unavailable">此版本的 GameNative 尚未支援 %1$s。</string>
+    <string name="store_sign_in">登入</string>
+    <string name="store_sign_in_failed">%1$s 登入失敗：%2$s</string>
+    <string name="store_sign_in_to">登入 %1$s</string>
+    <string name="store_sign_out_of">登出 %1$s</string>
     <string name="settings_accounts_rockstar_title">Rockstar 帳戶</string>
     <string name="settings_accounts_ubisoft_title">Ubisoft 帳戶</string>
     <string name="settings_accounts_ubisoft_uploads_title">上傳 Ubisoft 雲端存檔</string>
@@ -1193,8 +1215,8 @@
     <string name="settings_emulation_default_config_dialog_title">預設容器設定</string>
     <string name="settings_emulation_auto_apply_known_config_title">自動套用預設配置</string>
     <string name="settings_emulation_auto_apply_known_config_subtitle">首次執行 Steam 遊戲時，自動載入並套用社群推薦的最佳設定</string>
-	<string name="settings_emulation_fex_code_map_upload_title">上傳 FEX 程式碼對應</string>
-	<string name="settings_emulation_fex_code_map_upload_subtitle">傳送遊戲執行檔中執行過的程式碼區塊資訊，不含個人資料。每款遊戲通常不到 1 MB。</string>
+	<string name="settings_emulation_fex_code_map_upload_title">上傳 FEX 程式碼資料</string>
+	<string name="settings_emulation_fex_code_map_upload_subtitle">傳送遊戲執行檔中執行過的程式碼區塊資訊，以及 FEX 為其轉譯的程式碼，不含個人資料。也會傳送遊戲執行時變更了哪些程式碼頁面，以及程式碼區域是如何進入的。每款遊戲通常不到 5 MB。</string>
 	<string name="settings_emulation_fex_code_cache_use_title">使用 FEX 程式碼快取（實驗性）</string>
 	<string name="settings_emulation_fex_code_cache_use_subtitle">可加快啟動速度並降低 CPU 使用率，每款遊戲可能占用數百 MB，且啟動遊戲時會多一個步驟</string>
     <string name="settings_emulation_box64_presets_title">Box64 預設集</string>
@@ -1385,6 +1407,8 @@
 
     <!-- Settings: Interface Group -->
     <string name="settings_interface_title">介面</string>
+    <string name="settings_interface_network_connectivity_title">啟動器連線通知</string>
+    <string name="settings_interface_network_connectivity_subtitle">在 Steam 中斷連線或重新連接時，開啟或關閉主啟動器中的連線通知。</string>
     <string name="settings_interface_external_links_title">在外部開啟網頁連結</string>
     <string name="settings_interface_external_links_subtitle">連結將以您的主要網頁瀏覽器開啟</string>
     <string name="settings_interface_hide_statusbar_title">在非遊戲狀態時隱藏狀態列</string>
@@ -1861,6 +1885,12 @@
     <string name="rockstar_link_done">已將 Steam 帳戶連結至 Rockstar</string>
     <string name="rockstar_link_failed">無法連結 Steam 帳戶：%1$s</string>
     <string name="rockstar_link_unchecked">無法檢查 Steam 連結。請在設定中登出 Rockstar，然後重新登入以重試。</string>
+    <string name="rockstar_epic_link_refused">此 Rockstar 帳戶已連結至其他 Epic Games 帳戶。</string>
+    <string name="rockstar_epic_link_title">要連結 Epic Games 帳戶嗎？</string>
+    <string name="rockstar_epic_link_text">將你的 Epic Games 帳戶 %1$s 連結至 Rockstar 帳戶 %2$s，即可在這裡遊玩此遊戲。Rockstar 不允許之後解除此連結。</string>
+    <string name="rockstar_epic_link_done">已將 Epic Games 帳戶連結至 Rockstar</string>
+    <string name="rockstar_epic_link_failed">無法連結 Epic Games 帳戶：%1$s</string>
+    <string name="rockstar_epic_link_unchecked">無法檢查 Epic Games 連結。請在設定中登出 Rockstar，然後重新登入以重試。</string>
     <string name="ea_login_required_title">需要登入 EA</string>
     <string name="ea_login_success">已以 %1$s 身分登入 EA</string>
     <string name="ea_login_failed">EA 登入失敗：%1$s</string>
@@ -3175,8 +3205,6 @@
     <string name="nexus_placement_rule_range">放置規則 %1$d–%2$d，共 %3$d 條</string>
     <string name="faster_external_loading_title">從外部儲存空間更快載入</string>
     <string name="faster_external_loading_subtitle">可顯著加快從外部儲存空間啟動遊戲的速度，但可能導致部分遊戲出現問題</string>
-    <string name="disable_libredirect_title">停用 libredirect</string>
-    <string name="disable_libredirect_subtitle">可能提升效能，但也可能導致意外問題</string>
     <string name="disable_epic_overlay_title">停用 Epic 疊加層</string>
     <string name="disable_epic_overlay_subtitle">停用 EOS 疊加層和 CEF 轉譯器，以防止某些遊戲因記憶體耗盡而當機</string>
     <string name="binding_mode_simultaneous">同時</string>
