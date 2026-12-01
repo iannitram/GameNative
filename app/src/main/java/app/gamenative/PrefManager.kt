@@ -438,6 +438,13 @@ object PrefManager {
             setPref(PULSEAUDIO_LOW_LATENCY, value)
         }
 
+    private val GNAUDIO_LOW_LATENCY = booleanPreferencesKey("gnaudio_low_latency")
+    var gnaudioLowLatency: Boolean
+        get() = getPref(GNAUDIO_LOW_LATENCY, false)
+        set(value) {
+            setPref(GNAUDIO_LOW_LATENCY, value)
+        }
+
     private val UBISOFT_CLOUD_SAVE_UPLOADS = booleanPreferencesKey("ubisoft_cloud_save_uploads")
     var ubisoftCloudSaveUploads: Boolean
         get() = getPref(UBISOFT_CLOUD_SAVE_UPLOADS, false)
@@ -724,13 +731,6 @@ object PrefManager {
         get() = getPref(FASTER_EXTERNAL_LOADING, false)
         set(value) {
             setPref(FASTER_EXTERNAL_LOADING, value)
-        }
-
-    private val DISABLE_LIBREDIRECT = booleanPreferencesKey("disable_libredirect")
-    var disableLibredirect: Boolean
-        get() = getPref(DISABLE_LIBREDIRECT, false)
-        set(value) {
-            setPref(DISABLE_LIBREDIRECT, value)
         }
 
     private val SUSPEND_POLICY = stringPreferencesKey("suspend_policy")
@@ -1460,6 +1460,13 @@ object PrefManager {
             setPref(SHOW_AMAZON_IN_LIBRARY, value)
         }
 
+    private fun showStoreInLibraryKey(source: GameSource) = booleanPreferencesKey("show_${source.name.lowercase()}_in_library")
+
+    /** Whether the All tab lists games of [source], a store served through the shared store adapter. */
+    fun showStoreInLibrary(source: GameSource): Boolean = getPref(showStoreInLibraryKey(source), true)
+
+    fun setShowStoreInLibrary(source: GameSource, value: Boolean) = setPref(showStoreInLibraryKey(source), value)
+
     // Game counts for skeleton loaders
     private val CUSTOM_GAMES_COUNT = intPreferencesKey("custom_games_count")
     var customGamesCount: Int
@@ -1768,7 +1775,10 @@ object PrefManager {
         GameSource.GOG -> frontendSyncDirGog
         GameSource.AMAZON -> frontendSyncDirAmazon
         GameSource.CUSTOM_GAME -> frontendSyncDirCustom
+        else -> getPref(storeFrontendSyncKey(source), "")
     }
+
+    private fun storeFrontendSyncKey(source: GameSource) = stringPreferencesKey("frontend_sync_dir_${source.name.lowercase()}")
 
     /** Persists [path] as the export directory for [source]. Pass an empty string to clear. */
     fun setFrontendSyncDir(source: GameSource, path: String) {
@@ -1778,6 +1788,7 @@ object PrefManager {
             GameSource.GOG -> frontendSyncDirGog = path
             GameSource.AMAZON -> frontendSyncDirAmazon = path
             GameSource.CUSTOM_GAME -> frontendSyncDirCustom = path
+            else -> setPref(storeFrontendSyncKey(source), path)
         }
     }
 
@@ -2013,6 +2024,20 @@ object PrefManager {
             if (!value) setPref(FEX_CODE_CACHE_USE_ENABLED, false)
         }
 
+    // Set once the code map server has answered an upload with its indirect branch count: from then on FEX
+    // records indirect branch targets (FexCodeMaps). A server that predates them refuses such maps.
+    private val FEX_CODE_MAP_INDIRECT_ACCEPTED = booleanPreferencesKey("fex_code_map_indirect_accepted")
+    var fexCodeMapIndirectAccepted: Boolean
+        get() = getPref(FEX_CODE_MAP_INDIRECT_ACCEPTED, false)
+        set(value) { setPref(FEX_CODE_MAP_INDIRECT_ACCEPTED, value) }
+
+    // The extension record kinds the code map server answered an upload with, as a mask (bit kind - 1):
+    // FEX writes those kinds the app also reads (FexCodeMaps). 0 until a server lists any.
+    private val FEX_CODE_MAP_EXTENSIONS = intPreferencesKey("fex_code_map_extensions")
+    var fexCodeMapExtensions: Int
+        get() = getPref(FEX_CODE_MAP_EXTENSIONS, 0)
+        set(value) { setPref(FEX_CODE_MAP_EXTENSIONS, value) }
+
     // FEX code caches: compile the recorded maps into caches on the device and load them (FexCodeCaches).
     // Needs the maps, so it is off whenever the upload is.
     private val FEX_CODE_CACHE_USE_ENABLED = booleanPreferencesKey("fex_code_cache_use_enabled")
@@ -2109,6 +2134,11 @@ object PrefManager {
         get() = getPref(POWER_CONTROL_DEFAULT_ENABLED, DeviceGate.isDeviceSupported())
         set(value) { setPref(POWER_CONTROL_DEFAULT_ENABLED, value) }
 
+    // Setting that Toggles internal banner for Launcher that bypasses Connectivity notifications.
+    private val ENABLE_NETWORK_LAUNCHER_CONNECTIVITY_NOTIFICATION = booleanPreferencesKey("enable_network_launcher_connectivity_notification")
+    var enable_network_launcher_connectivity_notification: Boolean
+        get() = getPref(ENABLE_NETWORK_LAUNCHER_CONNECTIVITY_NOTIFICATION, true)
+        set(value) { setPref(ENABLE_NETWORK_LAUNCHER_CONNECTIVITY_NOTIFICATION, value) }
     private val SHARED_SHADER_CACHE = booleanPreferencesKey("shared_shader_cache")
     var sharedShaderCache: Boolean
         get() = getPref(SHARED_SHADER_CACHE, true)

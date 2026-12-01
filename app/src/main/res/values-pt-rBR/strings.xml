@@ -589,6 +589,7 @@
     <string name="pulseaudio_suspend_behavior_thread">Suspender via Thread (Padrão)</string>
     <string name="pulseaudio_suspend_behavior_pactl">Suspender via Pactl (Economia de energia)</string>
     <string name="pulseaudio_low_latency">Modo de Baixa Latência PulseAudio</string>
+    <string name="gnaudio_low_latency">Modo de Baixa Latência GNAudio</string>
     <string name="microphone_input">Entrada de Microfone</string>
     <string name="microphone_input_description">Expõe o microfone do dispositivo ao Wine/Proton como dispositivo de gravação. Requer a permissão de microfone.</string>
     <string name="show_fps">Mostrar FPS</string>
@@ -614,7 +615,18 @@
     <string name="achievement_position_top_right">Superior direito</string>
     <string name="achievement_position_bottom_left">Inferior esquerdo</string>
     <string name="achievement_position_bottom_right">Inferior direito</string>
-    <string name="launch_steam_client_description">Headless é recomendado\nNecessário para EA, Rockstar, Ubisoft e outros launchers\nAtiva o multiplayer e corrige problemas de DRM e de controle</string>
+    <string name="launch_steam_client_description">Headless é recomendado\nNecessário para EA, Rockstar, Ubisoft e outros launchers\nAtiva o multiplayer e corrige problemas de DRM e de controle\nTambém é necessário para o anti-cheat</string>
+    <string name="anticheat_title">Ativar anti-cheat</string>
+    <string name="anticheat_description">Ativa o anti-cheat em jogos que habilitaram o suporte ao Proton (Steam Deck)</string>
+    <string name="anticheat_wine_unsupported">Esta versão do Wine não pode executar jogos com anti-cheat. Escolha o Proton 11.0-3 ou mais recente nas configurações do contêiner.</string>
+    <string name="anticheat_download_failed">O download dos arquivos de anti-cheat falhou. Verifique sua conexão e tente novamente.</string>
+    <string name="anticheat_steam_sign_in">Entre no Steam para jogar este jogo com anti-cheat e tente novamente.</string>
+    <string name="anticheat_runtime_download_failed">Não foi possível baixar do Steam o runtime de anti-cheat. Tente novamente.</string>
+    <string name="anticheat_incomplete">Os arquivos de anti-cheat estão incompletos. Tente novamente.</string>
+    <string name="anticheat_warning_title">Este jogo usa anti-cheat</string>
+    <string name="anticheat_warning_message">O GameNative pode executar este jogo com os mesmos componentes de anti-cheat que o Steam Deck usa. O jogo não oferece suporte oficial a este dispositivo, então sua conta pode ser banida. O GameNative não se responsabiliza por banimentos ou outras medidas contra a sua conta.\n\nVocê também pode jogar sem anti-cheat. O jogo online provavelmente não funcionará.</string>
+    <string name="anticheat_warning_accept">Entendo o risco e o aceito</string>
+    <string name="anticheat_warning_play_without">Jogar sem anti-cheat</string>
     <string name="steam_starting">Iniciando o Steam…</string>
     <string name="steam_logging_in">Entrando no Steam…</string>
     <string name="steam_connecting">Conectando aos servidores do Steam… isso pode levar um minuto em uma rede lenta</string>
@@ -868,7 +880,17 @@
     <string name="settings_emulation_title">Emulação</string>
     <string name="settings_accounts_title">Contas de lançadores de jogos</string>
     <string name="settings_accounts_signed_out">Não conectado</string>
-    <string name="settings_accounts_ea_title">Conta EA</string>
+    <string name="settings_accounts_store_title">Conta %1$s</string>
+    <string name="store_preparing">Preparando %1$s…</string>
+    <string name="store_launch_failed_title">%1$s não conseguiu iniciar o jogo</string>
+    <string name="store_install_unsupported">Este jogo da %1$s ainda não pode ser instalado no GameNative.</string>
+    <string name="store_install_sizes_failed">Não foi possível ler o tamanho do download. Verifique sua conexão e tente novamente.</string>
+    <string name="store_library_signed_out">Entre na %1$s para ver sua biblioteca</string>
+    <string name="store_unavailable">%1$s ainda não está disponível nesta versão do GameNative.</string>
+    <string name="store_sign_in">Entrar</string>
+    <string name="store_sign_in_failed">Falha ao entrar na %1$s: %2$s</string>
+    <string name="store_sign_in_to">Entrar em %1$s</string>
+    <string name="store_sign_out_of">Sair de %1$s</string>
     <string name="settings_accounts_rockstar_title">Conta Rockstar</string>
     <string name="settings_accounts_ubisoft_title">Conta Ubisoft</string>
     <string name="settings_accounts_ubisoft_uploads_title">Enviar saves para a nuvem da Ubisoft</string>
@@ -1023,8 +1045,8 @@
     <string name="settings_emulation_default_config_dialog_title">Configuração padrão do contêiner</string>
     <string name="settings_emulation_auto_apply_known_config_title">Aplicar configuração conhecida automaticamente</string>
     <string name="settings_emulation_auto_apply_known_config_subtitle">Aplica automaticamente as configurações recomendadas para jogos Steam na primeira inicialização</string>
-    <string name="settings_emulation_fex_code_map_upload_title">Enviar mapas de código do FEX</string>
-    <string name="settings_emulation_fex_code_map_upload_subtitle">Envia quais blocos de código dos executáveis de um jogo foram executados, sem dados pessoais. Normalmente menos de 1 MB por jogo.</string>
+    <string name="settings_emulation_fex_code_map_upload_title">Enviar dados de código do FEX</string>
+    <string name="settings_emulation_fex_code_map_upload_subtitle">Envia quais blocos de código dos executáveis de um jogo foram executados e o código que o FEX traduziu para eles, sem dados pessoais. Também envia quais páginas de código o jogo alterou durante a execução e como se entrou em uma região de código. Normalmente menos de 5 MB por jogo.</string>
     <string name="settings_emulation_fex_code_cache_use_title">Usar caches de código do FEX (experimental)</string>
     <string name="settings_emulation_fex_code_cache_use_subtitle">Pode acelerar as inicializações e reduzir o uso da CPU, pode ocupar algumas centenas de MB por jogo e adiciona uma etapa extra ao iniciar jogos</string>
     <string name="settings_emulation_box64_presets_title">Predefinições do Box64</string>
@@ -1214,6 +1236,8 @@
 
     <!-- Settings: Interface Group -->
     <string name="settings_interface_title">Interface</string>
+    <string name="settings_interface_network_connectivity_title">Notificação de conexão do launcher</string>
+    <string name="settings_interface_network_connectivity_subtitle">Ativa ou desativa a notificação de conexão no launcher principal quando o Steam desconecta ou reconecta.</string>
     <string name="settings_interface_external_links_title">Abrir links da web externamente</string>
     <string name="settings_interface_external_links_subtitle">Links abrem com seu navegador principal</string>
     <string name="settings_interface_hide_statusbar_title">Ocultar barra de status fora do jogo</string>
@@ -1754,6 +1778,12 @@
     <string name="rockstar_link_done">Conta Steam vinculada à Rockstar</string>
     <string name="rockstar_link_failed">Não foi possível vincular a conta Steam: %1$s</string>
     <string name="rockstar_link_unchecked">Não foi possível verificar a vinculação com a Steam. Saia da Rockstar em Configurações e entre novamente para tentar de novo.</string>
+    <string name="rockstar_epic_link_refused">Esta conta Rockstar está vinculada a outra conta Epic Games.</string>
+    <string name="rockstar_epic_link_title">Vincular conta Epic Games?</string>
+    <string name="rockstar_epic_link_text">Vincule sua conta Epic Games %1$s à conta Rockstar %2$s para poder jogar este jogo aqui. A Rockstar não permite desfazer este vínculo depois.</string>
+    <string name="rockstar_epic_link_done">Conta Epic Games vinculada à Rockstar</string>
+    <string name="rockstar_epic_link_failed">Não foi possível vincular a conta Epic Games: %1$s</string>
+    <string name="rockstar_epic_link_unchecked">Não foi possível verificar a vinculação com a Epic Games. Saia da Rockstar em Configurações e entre novamente para tentar de novo.</string>
     <string name="ea_login_required_title">Login na EA necessário</string>
     <string name="ea_login_success">Conectado à EA como %1$s</string>
     <string name="ea_login_failed">Falha no login na EA: %1$s</string>
@@ -3056,8 +3086,6 @@
     <string name="nexus_placement_rule_range">Regras de posicionamento %1$d–%2$d de %3$d</string>
     <string name="faster_external_loading_title">Carregamento mais rápido do armazenamento externo</string>
     <string name="faster_external_loading_subtitle">Pode acelerar bastante a inicialização de jogos no armazenamento externo, mas pode causar problemas em alguns jogos</string>
-    <string name="disable_libredirect_title">Desativar libredirect</string>
-    <string name="disable_libredirect_subtitle">Pode melhorar o desempenho, mas também pode causar problemas inesperados</string>
     <string name="disable_epic_overlay_title">Desativar overlay da Epic</string>
     <string name="disable_epic_overlay_subtitle">Desativa o overlay do EOS e o renderizador CEF para evitar travamentos por esgotamento de memória em certos jogos</string>
     <string name="binding_mode_simultaneous">Simultâneo</string>

@@ -756,6 +756,7 @@
 	<string name="pulseaudio_suspend_behavior_thread">Suspendare prin Thread (Implicit)</string>
 	<string name="pulseaudio_suspend_behavior_pactl">Suspendare prin Pactl (Economisire energie)</string>
 	<string name="pulseaudio_low_latency">Mod latență redusă PulseAudio</string>
+	<string name="gnaudio_low_latency">Mod latență redusă GNAudio</string>
 	<string name="microphone_input">Intrare microfon</string>
 	<string name="microphone_input_description">Expune microfonul dispozitivului către Wine/Proton ca dispozitiv de înregistrare. Necesită permisiunea pentru microfon.</string>
 	<string name="show_fps">Afișează FPS</string>
@@ -786,7 +787,18 @@
 	<string name="achievement_position_top_right">Dreapta sus</string>
 	<string name="achievement_position_bottom_left">Stânga jos</string>
 	<string name="achievement_position_bottom_right">Dreapta jos</string>
-	<string name="launch_steam_client_description">Headless este recomandat\nNecesar pentru EA, Rockstar, Ubisoft și alte launchere\nActivează modul multiplayer și rezolvă problemele de DRM și controler</string>
+	<string name="launch_steam_client_description">Headless este recomandat\nNecesar pentru EA, Rockstar, Ubisoft și alte launchere\nActivează modul multiplayer și rezolvă problemele de DRM și controler\nNecesar și pentru anti-cheat</string>
+	<string name="anticheat_title">Activează anti-cheat</string>
+	<string name="anticheat_description">Activează anti-cheat pentru jocurile care au activat suportul pentru Proton (Steam Deck)</string>
+	<string name="anticheat_wine_unsupported">Această versiune de Wine nu poate rula jocuri cu anti-cheat. Alege Proton 11.0-3 sau mai nou în setările containerului.</string>
+	<string name="anticheat_download_failed">Descărcarea fișierelor anti-cheat a eșuat. Verifică conexiunea și încearcă din nou.</string>
+	<string name="anticheat_steam_sign_in">Conectează-te la Steam pentru a juca acest joc cu anti-cheat, apoi încearcă din nou.</string>
+	<string name="anticheat_runtime_download_failed">Runtime-ul anti-cheat nu a putut fi descărcat de pe Steam. Încearcă din nou.</string>
+	<string name="anticheat_incomplete">Fișierele anti-cheat sunt incomplete. Încearcă din nou.</string>
+	<string name="anticheat_warning_title">Acest joc folosește anti-cheat</string>
+	<string name="anticheat_warning_message">GameNative poate rula acest joc cu aceleași componente anti-cheat pe care le folosește Steam Deck. Jocul nu acceptă oficial acest dispozitiv, așa că contul tău ar putea fi banat. GameNative nu își asumă nicio răspundere pentru banări sau alte măsuri luate împotriva contului tău.\n\nPoți juca și fără anti-cheat. Jocul online probabil nu va funcționa.</string>
+	<string name="anticheat_warning_accept">Înțeleg riscul și îl accept</string>
+	<string name="anticheat_warning_play_without">Joacă fără anti-cheat</string>
 	<string name="steam_starting">Se pornește Steam…</string>
 	<string name="steam_logging_in">Se autentifică în Steam…</string>
 	<string name="steam_connecting">Se conectează la serverele Steam… poate dura un minut pe o rețea lentă</string>
@@ -1053,7 +1065,17 @@
 	<string name="settings_emulation_title">Emulare</string>
     <string name="settings_accounts_title">Conturi pentru lansatoarele de jocuri</string>
     <string name="settings_accounts_signed_out">Neautentificat</string>
-    <string name="settings_accounts_ea_title">Cont EA</string>
+    <string name="settings_accounts_store_title">Cont %1$s</string>
+    <string name="store_preparing">Se pregătește %1$s…</string>
+    <string name="store_launch_failed_title">%1$s nu a putut porni jocul</string>
+    <string name="store_install_unsupported">Acest joc %1$s nu poate fi instalat încă în GameNative.</string>
+    <string name="store_install_sizes_failed">Dimensiunea descărcării nu a putut fi citită. Verifică conexiunea și încearcă din nou.</string>
+    <string name="store_library_signed_out">Conectează-te la %1$s pentru a-ți vedea biblioteca</string>
+    <string name="store_unavailable">%1$s nu este încă disponibil în această versiune GameNative.</string>
+    <string name="store_sign_in">Conectare</string>
+    <string name="store_sign_in_failed">Conectarea la %1$s a eșuat: %2$s</string>
+    <string name="store_sign_in_to">Autentificare la %1$s</string>
+    <string name="store_sign_out_of">Deconectare de la %1$s</string>
     <string name="settings_accounts_rockstar_title">Cont Rockstar</string>
     <string name="settings_accounts_ubisoft_title">Cont Ubisoft</string>
     <string name="settings_accounts_ubisoft_uploads_title">Încarcă salvările în cloudul Ubisoft</string>
@@ -1210,8 +1232,8 @@
 	<string name="settings_emulation_default_config_dialog_title">Config container implicit</string>
 	<string name="settings_emulation_auto_apply_known_config_title">Aplică automat configurația cunoscută</string>
 	<string name="settings_emulation_auto_apply_known_config_subtitle">Aplică automat setările recomandate pentru jocurile Steam la prima lansare</string>
-	<string name="settings_emulation_fex_code_map_upload_title">Încarcă hărțile de cod FEX</string>
-	<string name="settings_emulation_fex_code_map_upload_subtitle">Trimite ce blocuri de cod din executabilele unui joc au rulat, fără date personale. De obicei sub 1 MB per joc.</string>
+	<string name="settings_emulation_fex_code_map_upload_title">Încarcă datele de cod FEX</string>
+	<string name="settings_emulation_fex_code_map_upload_subtitle">Trimite ce blocuri de cod din executabilele unui joc au rulat și codul pe care FEX l-a tradus pentru ele, fără date personale. Trimite și ce pagini de cod a modificat jocul în timp ce rula și cum s-a intrat într-o regiune de cod. De obicei sub 5 MB per joc.</string>
 	<string name="settings_emulation_fex_code_cache_use_title">Folosește memoria cache de cod FEX (experimental)</string>
 	<string name="settings_emulation_fex_code_cache_use_subtitle">Poate accelera pornirile și reduce utilizarea procesorului, poate ocupa câteva sute de MB per joc și adaugă un pas suplimentar la pornirea jocurilor</string>
 	<string name="settings_emulation_box64_presets_title">Presetări Box64</string>
@@ -1404,6 +1426,8 @@
 
 	<!-- Settings: Interface Group -->
 	<string name="settings_interface_title">Interfață</string>
+	<string name="settings_interface_network_connectivity_title">Notificare de conexiune în launcher</string>
+	<string name="settings_interface_network_connectivity_subtitle">Activează sau dezactivează notificarea de conexiune din launcherul principal când Steam se deconectează sau se reconectează.</string>
 	<string name="settings_interface_external_links_title">Deschide linkurile web extern</string>
 	<string name="settings_interface_external_links_subtitle">Linkurile se deschid în browserul principal</string>
 	<string name="settings_interface_hide_statusbar_title">Ascunde bara de stare în afara jocului</string>
@@ -3173,8 +3197,6 @@
     <string name="nexus_placement_rule_range">Reguli de plasare %1$d–%2$d din %3$d</string>
     <string name="faster_external_loading_title">Încărcare mai rapidă de pe stocarea externă</string>
     <string name="faster_external_loading_subtitle">Poate accelera semnificativ pornirea jocurilor de pe stocarea externă, dar poate cauza probleme în unele jocuri</string>
-    <string name="disable_libredirect_title">Dezactivează libredirect</string>
-    <string name="disable_libredirect_subtitle">Poate îmbunătăți performanța, dar poate cauza și probleme neașteptate</string>
     <string name="disable_epic_overlay_title">Dezactivează overlay-ul Epic</string>
     <string name="disable_epic_overlay_subtitle">Dezactivează overlay-ul EOS și motorul de randare CEF pentru a preveni blocările cauzate de epuizarea memoriei în anumite jocuri</string>
     <string name="binding_mode_simultaneous">Simultan</string>
@@ -3308,6 +3330,12 @@
     <string name="rockstar_link_done">Cont Steam asociat cu Rockstar</string>
     <string name="rockstar_link_failed">Contul Steam nu a putut fi asociat: %1$s</string>
     <string name="rockstar_link_unchecked">Asocierea cu Steam nu a putut fi verificată. Deconectează-te de la Rockstar din Setări și conectează-te din nou pentru a reîncerca.</string>
+    <string name="rockstar_epic_link_refused">Acest cont Rockstar este asociat cu un alt cont Epic Games.</string>
+    <string name="rockstar_epic_link_title">Asociezi contul Epic Games?</string>
+    <string name="rockstar_epic_link_text">Asociază contul tău Epic Games %1$s cu contul Rockstar %2$s pentru a putea juca acest joc aici. Rockstar nu permite anularea ulterioară a acestei asocieri.</string>
+    <string name="rockstar_epic_link_done">Cont Epic Games asociat cu Rockstar</string>
+    <string name="rockstar_epic_link_failed">Contul Epic Games nu a putut fi asociat: %1$s</string>
+    <string name="rockstar_epic_link_unchecked">Asocierea cu Epic Games nu a putut fi verificată. Deconectează-te de la Rockstar din Setări și conectează-te din nou pentru a reîncerca.</string>
     <string name="ea_login_required_title">Autentificare EA necesară</string>
     <string name="ea_login_success">Autentificat la EA ca %1$s</string>
     <string name="ea_login_failed">Autentificarea EA a eșuat: %1$s</string>

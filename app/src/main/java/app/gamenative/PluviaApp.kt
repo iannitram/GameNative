@@ -71,6 +71,12 @@ class PluviaApp : SplitCompatApplication() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // evshim reads EVSHIM_BASE_PATH in its load-time constructor, so it must be set before WinHandler's static loadLibrary runs.
+        try {
+            android.system.Os.setenv("EVSHIM_BASE_PATH", filesDir.path, true)
+        } catch (e: android.system.ErrnoException) {
+            Timber.w(e, "[PluviaApp]: Could not set EVSHIM_BASE_PATH")
+        }
 
         preloadSystemLibraries()
 
@@ -89,6 +95,7 @@ class PluviaApp : SplitCompatApplication() {
         }
 
         NetworkMonitor.init(this)
+        app.gamenative.service.store.StoreGames.attach(this)
 
         // Init our custom crash handler.
         CrashHandler.initialize(this)

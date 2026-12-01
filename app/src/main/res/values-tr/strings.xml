@@ -250,8 +250,6 @@
     <string name="processor_affinity">İşlemci yakınlığı</string>
     <string name="faster_external_loading_title">Harici depolamadan daha hızlı yükleme</string>
     <string name="faster_external_loading_subtitle">Oyunun harici depolamadan açılışını belirgin şekilde hızlandırabilir, ancak bazı oyunlarda sorun çıkarabilir</string>
-    <string name="disable_libredirect_title">libredirect’i kapat</string>
-    <string name="disable_libredirect_subtitle">Performansı artırabilir ancak beklenmedik sorunlara da yol açabilir</string>
     <string name="disable_epic_overlay_title">Epic yer paylaşımını kapat</string>
     <string name="disable_epic_overlay_subtitle">Bazı oyunlardaki bellek tükenmesi çökmelerini önlemek için EOS yer paylaşımını ve CEF oluşturucusunu kapatır</string>
     <string name="bring_to_front">Öne getir</string>
@@ -840,6 +838,7 @@
     <string name="pulseaudio_suspend_behavior_thread">İş parçacığıyla askıya al (varsayılan)</string>
     <string name="pulseaudio_suspend_behavior_pactl">Pactl ile askıya al (güç tasarrufu)</string>
     <string name="pulseaudio_low_latency">PulseAudio düşük gecikme modu</string>
+    <string name="gnaudio_low_latency">GNAudio düşük gecikme modu</string>
     <string name="microphone_input">Mikrofon girişi</string>
     <string name="microphone_input_description">Cihaz mikrofonunu Wine/Proton’a kayıt aygıtı olarak sunar. Mikrofon izni gerekir.</string>
     <string name="show_fps">FPS göster</string>
@@ -858,7 +857,18 @@
     <string name="local_saves_only">Yalnızca yerel kayıtlar</string>
     <string name="local_saves_only_description">Bu oyun için bulut kayıt eşitlemesini kapatır ve kayıtları yalnızca cihazda tutar</string>
     <string name="launch_steam_client_beta">Steam istemcisini başlat</string>
-    <string name="launch_steam_client_description">Headless önerilir\nEA, Rockstar, Ubisoft ve diğer başlatıcılar için gereklidir\nÇok oyunculuyu açar, DRM ve kontrolcü sorunlarını düzeltir</string>
+    <string name="launch_steam_client_description">Headless önerilir\nEA, Rockstar, Ubisoft ve diğer başlatıcılar için gereklidir\nÇok oyunculuyu açar, DRM ve kontrolcü sorunlarını düzeltir\nHile koruması için de gereklidir</string>
+    <string name="anticheat_title">Hile korumasını etkinleştir</string>
+    <string name="anticheat_description">Proton (Steam Deck) desteğini etkinleştirmiş oyunlarda hile korumasını etkinleştirir</string>
+    <string name="anticheat_wine_unsupported">Bu Wine sürümü hile korumalı oyunları çalıştıramaz. Kapsayıcı ayarlarından Proton 11.0-3 veya daha yenisini seçin.</string>
+    <string name="anticheat_download_failed">Hile koruması dosyaları indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="anticheat_steam_sign_in">Bu oyunu hile korumasıyla oynamak için Steam\u2019de oturum açın, sonra tekrar deneyin.</string>
+    <string name="anticheat_runtime_download_failed">Hile koruması çalışma zamanı Steam\u2019den indirilemedi. Tekrar deneyin.</string>
+    <string name="anticheat_incomplete">Hile koruması dosyaları eksik. Tekrar deneyin.</string>
+    <string name="anticheat_warning_title">Bu oyun hile koruması kullanıyor</string>
+    <string name="anticheat_warning_message">GameNative bu oyunu Steam Deck\u2019in kullandığı hile koruması bileşenleriyle çalıştırabilir. Oyun bu cihazı resmi olarak desteklemediği için hesabınız yasaklanabilir. GameNative, yasaklamalar veya hesabınıza yönelik diğer işlemler için hiçbir sorumluluk kabul etmez.\n\nHile koruması olmadan da oynayabilirsiniz. Bu durumda çevrimiçi oyun büyük olasılıkla çalışmaz.</string>
+    <string name="anticheat_warning_accept">Riski anlıyorum ve kabul ediyorum</string>
+    <string name="anticheat_warning_play_without">Hile koruması olmadan oyna</string>
     <string name="steam_starting">Steam başlatılıyor…</string>
     <string name="steam_logging_in">Steam’de oturum açılıyor…</string>
     <string name="steam_connecting">Steam sunucularına bağlanılıyor… yavaş bir ağda bu bir dakika sürebilir</string>
@@ -1113,7 +1123,17 @@
     <string name="settings_emulation_title">Öykünme</string>
     <string name="settings_accounts_title">Oyun başlatıcı hesapları</string>
     <string name="settings_accounts_signed_out">Oturum açık değil</string>
-    <string name="settings_accounts_ea_title">EA hesabı</string>
+    <string name="settings_accounts_store_title">%1$s hesabı</string>
+    <string name="store_preparing">%1$s hazırlanıyor…</string>
+    <string name="store_launch_failed_title">%1$s oyunu başlatamadı</string>
+    <string name="store_install_unsupported">Bu %1$s oyunu henüz GameNative\'e yüklenemiyor.</string>
+    <string name="store_install_sizes_failed">İndirme boyutu okunamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="store_library_signed_out">Kitaplığınızı görmek için %1$s hesabınızla oturum açın</string>
+    <string name="store_unavailable">%1$s, GameNative\'in bu sürümünde henüz kullanılamıyor.</string>
+    <string name="store_sign_in">Oturum aç</string>
+    <string name="store_sign_in_failed">%1$s oturumu açılamadı: %2$s</string>
+    <string name="store_sign_in_to">%1$s oturumu aç</string>
+    <string name="store_sign_out_of">%1$s oturumunu kapat</string>
     <string name="settings_accounts_rockstar_title">Rockstar hesabı</string>
     <string name="settings_accounts_ubisoft_title">Ubisoft hesabı</string>
     <string name="settings_accounts_ubisoft_uploads_title">Kayıtları Ubisoft bulutuna yükle</string>
@@ -1267,8 +1287,8 @@
     <string name="settings_emulation_default_config_dialog_title">Varsayılan konteyner yapılandırması</string>
     <string name="settings_emulation_auto_apply_known_config_title">Bilinen yapılandırmayı otomatik uygula</string>
     <string name="settings_emulation_auto_apply_known_config_subtitle">Steam oyunları ilk başlatmada önerilen ayarları otomatik uygular</string>
-	<string name="settings_emulation_fex_code_map_upload_title">FEX kod haritalarını yükle</string>
-	<string name="settings_emulation_fex_code_map_upload_subtitle">Bir oyunun yürütülebilir dosyalarındaki hangi kod bloklarının çalıştığını gönderir, kişisel veri içermez. Genellikle oyun başına 1 MB\'tan az.</string>
+	<string name="settings_emulation_fex_code_map_upload_title">FEX kod verilerini yükle</string>
+	<string name="settings_emulation_fex_code_map_upload_subtitle">Bir oyunun yürütülebilir dosyalarındaki hangi kod bloklarının çalıştığını ve FEX\'in bunlar için çevirdiği kodu gönderir, kişisel veri içermez. Ayrıca oyunun çalışırken hangi kod sayfalarını değiştirdiğini ve bir kod bölgesine nasıl girildiğini gönderir. Genellikle oyun başına 5 MB\'tan az.</string>
 	<string name="settings_emulation_fex_code_cache_use_title">FEX kod önbelleklerini kullan (deneysel)</string>
 	<string name="settings_emulation_fex_code_cache_use_subtitle">Başlatmaları hızlandırabilir ve CPU kullanımını azaltabilir, oyun başına birkaç yüz MB yer kaplayabilir ve oyunları başlatırken ek bir adım ekler</string>
     <string name="settings_emulation_box64_presets_title">Box64 hazır ayarları</string>
@@ -1482,6 +1502,8 @@
     </plurals>
 
     <string name="settings_interface_title">Arayüz</string>
+    <string name="settings_interface_network_connectivity_title">Başlatıcı bağlantı bildirimi</string>
+    <string name="settings_interface_network_connectivity_subtitle">Steam bağlantısı kesildiğinde veya yeniden bağlandığında ana başlatıcıdaki bağlantı bildirimini açar veya kapatır.</string>
     <string name="settings_interface_external_links_title">Web bağlantılarını dışarıda aç</string>
     <string name="settings_interface_external_links_subtitle">Bağlantılar ana web tarayıcınızla açılır</string>
     <string name="settings_interface_hide_statusbar_title">Oyun dışındayken durum çubuğunu gizle</string>
@@ -1976,6 +1998,12 @@
     <string name="rockstar_link_done">Steam hesabı Rockstar’a bağlandı</string>
     <string name="rockstar_link_failed">Steam hesabı bağlanamadı: %1$s</string>
     <string name="rockstar_link_unchecked">Steam bağlantısı kontrol edilemedi. Yeniden denemek için Ayarlar’dan Rockstar oturumunu kapatıp yeniden açın.</string>
+    <string name="rockstar_epic_link_refused">Bu Rockstar hesabı başka bir Epic Games hesabına bağlı.</string>
+    <string name="rockstar_epic_link_title">Epic Games hesabı bağlansın mı?</string>
+    <string name="rockstar_epic_link_text">Bu oyunun burada oynanabilmesi için Epic Games hesabınız %1$s, Rockstar hesabı %2$s ile bağlanır. Rockstar bu bağın daha sonra geri alınmasına izin vermez.</string>
+    <string name="rockstar_epic_link_done">Epic Games hesabı Rockstar’a bağlandı</string>
+    <string name="rockstar_epic_link_failed">Epic Games hesabı bağlanamadı: %1$s</string>
+    <string name="rockstar_epic_link_unchecked">Epic Games bağlantısı kontrol edilemedi. Yeniden denemek için Ayarlar’dan Rockstar oturumunu kapatıp yeniden açın.</string>
     <string name="ea_login_required_title">EA oturumu gerekli</string>
     <string name="ea_login_success">EA’da %1$s olarak oturum açıldı</string>
     <string name="ea_login_failed">EA oturumu başarısız: %1$s</string>

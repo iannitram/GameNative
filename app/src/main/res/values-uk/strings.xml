@@ -750,6 +750,7 @@
     <string name="pulseaudio_suspend_behavior_thread">Призупинення через потік (За замовчуванням)</string>
     <string name="pulseaudio_suspend_behavior_pactl">Призупинення через Pactl (Енергозбереження)</string>
     <string name="pulseaudio_low_latency">Режим низької затримки PulseAudio</string>
+    <string name="gnaudio_low_latency">Режим низької затримки GNAudio</string>
     <string name="microphone_input">Мікрофонний вхід</string>
     <string name="microphone_input_description">Надає мікрофон пристрою Wine/Proton як пристрій запису. Потрібен дозвіл на мікрофон.</string>
     <string name="show_fps">Показати FPS</string>
@@ -780,7 +781,18 @@
     <string name="achievement_position_top_right">Правий верхній</string>
     <string name="achievement_position_bottom_left">Лівий нижній</string>
     <string name="achievement_position_bottom_right">Правий нижній</string>
-    <string name="launch_steam_client_description">Рекомендовано Headless\nПотрібно для EA, Rockstar, Ubisoft та інших лаунчерів\nВмикає мультиплеєр і виправляє проблеми з DRM та контролером</string>
+    <string name="launch_steam_client_description">Рекомендовано Headless\nПотрібно для EA, Rockstar, Ubisoft та інших лаунчерів\nВмикає мультиплеєр і виправляє проблеми з DRM та контролером\nТакож потрібно для античиту</string>
+    <string name="anticheat_title">Увімкнути античит</string>
+    <string name="anticheat_description">Вмикає античит в іграх, які ввімкнули підтримку Proton (Steam Deck)</string>
+    <string name="anticheat_wine_unsupported">Ця версія Wine не може запускати ігри з античитом. Виберіть Proton 11.0-3 або новіший у налаштуваннях контейнера.</string>
+    <string name="anticheat_download_failed">Не вдалося завантажити файли античиту. Перевірте з\u2019єднання та спробуйте ще раз.</string>
+    <string name="anticheat_steam_sign_in">Увійдіть у Steam, щоб грати в цю гру з античитом, і спробуйте ще раз.</string>
+    <string name="anticheat_runtime_download_failed">Не вдалося завантажити зі Steam середовище виконання античиту. Спробуйте ще раз.</string>
+    <string name="anticheat_incomplete">Файли античиту неповні. Спробуйте ще раз.</string>
+    <string name="anticheat_warning_title">Ця гра використовує античит</string>
+    <string name="anticheat_warning_message">GameNative може запустити цю гру з тими самими компонентами античиту, які використовує Steam Deck. Гра офіційно не підтримує цей пристрій, тому ваш обліковий запис можуть заблокувати. GameNative не несе відповідальності за блокування чи інші заходи щодо вашого облікового запису.\n\nМожна грати й без античиту. Мережева гра тоді, найімовірніше, не працюватиме.</string>
+    <string name="anticheat_warning_accept">Я розумію ризик і приймаю його</string>
+    <string name="anticheat_warning_play_without">Грати без античиту</string>
     <string name="steam_starting">Запуск Steam…</string>
     <string name="steam_logging_in">Вхід у Steam…</string>
     <string name="steam_connecting">Підключення до серверів Steam… у повільній мережі це може зайняти хвилину</string>
@@ -1047,7 +1059,17 @@
     <string name="settings_emulation_title">Емуляція</string>
     <string name="settings_accounts_title">Облікові записи ігрових лаунчерів</string>
     <string name="settings_accounts_signed_out">Вхід не виконано</string>
-    <string name="settings_accounts_ea_title">Обліковий запис EA</string>
+    <string name="settings_accounts_store_title">Обліковий запис %1$s</string>
+    <string name="store_preparing">Підготовка %1$s…</string>
+    <string name="store_launch_failed_title">%1$s не вдалося запустити гру</string>
+    <string name="store_install_unsupported">Цю гру %1$s поки що не можна встановити в GameNative.</string>
+    <string name="store_install_sizes_failed">Не вдалося отримати розмір завантаження. Перевірте з\'єднання і спробуйте ще раз.</string>
+    <string name="store_library_signed_out">Увійдіть у %1$s, щоб побачити свою бібліотеку</string>
+    <string name="store_unavailable">%1$s поки що недоступний у цій версії GameNative.</string>
+    <string name="store_sign_in">Увійти</string>
+    <string name="store_sign_in_failed">Не вдалося увійти в %1$s: %2$s</string>
+    <string name="store_sign_in_to">Увійти в %1$s</string>
+    <string name="store_sign_out_of">Вийти з %1$s</string>
     <string name="settings_accounts_rockstar_title">Обліковий запис Rockstar</string>
     <string name="settings_accounts_ubisoft_title">Обліковий запис Ubisoft</string>
     <string name="settings_accounts_ubisoft_uploads_title">Вивантажувати збереження в хмару Ubisoft</string>
@@ -1206,8 +1228,8 @@
     <string name="settings_emulation_default_config_dialog_title">Стандартні налаштування контейнера</string>
     <string name="settings_emulation_auto_apply_known_config_title">Автоматично застосовувати відому конфігурацію</string>
     <string name="settings_emulation_auto_apply_known_config_subtitle">Автоматично застосовувати рекомендовані налаштування для ігор Steam при першому запуску</string>
-	<string name="settings_emulation_fex_code_map_upload_title">Надсилати карти коду FEX</string>
-	<string name="settings_emulation_fex_code_map_upload_subtitle">Надсилає відомості про те, які блоки коду виконуваних файлів гри виконувалися, без особистих даних. Зазвичай менше 1 МБ на гру.</string>
+	<string name="settings_emulation_fex_code_map_upload_title">Надсилати дані коду FEX</string>
+	<string name="settings_emulation_fex_code_map_upload_subtitle">Надсилає відомості про те, які блоки коду виконуваних файлів гри виконувалися, і код, який FEX для них транслював, без особистих даних. Також надсилає, які сторінки коду гра змінила під час роботи і як виконувався вхід в область коду. Зазвичай менше 5 МБ на гру.</string>
 	<string name="settings_emulation_fex_code_cache_use_title">Використовувати кеш коду FEX (експериментально)</string>
 	<string name="settings_emulation_fex_code_cache_use_subtitle">Може пришвидшити запуск і зменшити навантаження на процесор, може займати кілька сотень МБ на гру та додає додатковий крок під час запуску ігор</string>
     <string name="settings_emulation_box64_presets_title">Box64 Пресети</string>
@@ -1401,6 +1423,8 @@
 
     <!-- Settings: Interface Group -->
     <string name="settings_interface_title">Інтерфейс</string>
+    <string name="settings_interface_network_connectivity_title">Сповіщення про підключення в лаунчері</string>
+    <string name="settings_interface_network_connectivity_subtitle">Вмикає або вимикає сповіщення про підключення в головному лаунчері, коли Steam відключається або повторно підключається.</string>
     <string name="settings_interface_external_links_title">Відкривати вебпосилання у зовнішньому браузері</string>
     <string name="settings_interface_external_links_subtitle">Посилання відкриваються у вашому основному браузері</string>
     <string name="settings_interface_hide_statusbar_title">Приховувати рядок стану, коли гра не запущена</string>
@@ -1886,6 +1910,12 @@
     <string name="rockstar_link_done">Обліковий запис Steam прив’язано до Rockstar</string>
     <string name="rockstar_link_failed">Не вдалося прив’язати обліковий запис Steam: %1$s</string>
     <string name="rockstar_link_unchecked">Не вдалося перевірити прив’язку Steam. Вийдіть із Rockstar у Налаштуваннях і увійдіть знову, щоб повторити спробу.</string>
+    <string name="rockstar_epic_link_refused">Цей обліковий запис Rockstar прив’язано до іншого облікового запису Epic Games.</string>
+    <string name="rockstar_epic_link_title">Прив’язати обліковий запис Epic Games?</string>
+    <string name="rockstar_epic_link_text">Прив’яжіть свій обліковий запис Epic Games %1$s до облікового запису Rockstar %2$s, щоб грати в цю гру тут. Rockstar не дозволяє скасувати цю прив’язку пізніше.</string>
+    <string name="rockstar_epic_link_done">Обліковий запис Epic Games прив’язано до Rockstar</string>
+    <string name="rockstar_epic_link_failed">Не вдалося прив’язати обліковий запис Epic Games: %1$s</string>
+    <string name="rockstar_epic_link_unchecked">Не вдалося перевірити прив’язку Epic Games. Вийдіть із Rockstar у Налаштуваннях і увійдіть знову, щоб повторити спробу.</string>
     <string name="ea_login_required_title">Потрібен вхід в EA</string>
     <string name="ea_login_success">Виконано вхід в EA як %1$s</string>
     <string name="ea_login_failed">Не вдалося увійти в EA: %1$s</string>
@@ -3222,8 +3252,6 @@
     <string name="nexus_placement_rule_range">Правила розміщення %1$d–%2$d із %3$d</string>
     <string name="faster_external_loading_title">Швидше завантаження із зовнішнього накопичувача</string>
     <string name="faster_external_loading_subtitle">Може значно пришвидшити запуск ігор із зовнішнього накопичувача, але може спричиняти проблеми в деяких іграх</string>
-    <string name="disable_libredirect_title">Вимкнути libredirect</string>
-    <string name="disable_libredirect_subtitle">Може підвищити продуктивність, але також може спричинити неочікувані проблеми</string>
     <string name="disable_epic_overlay_title">Вимкнути оверлей Epic</string>
     <string name="disable_epic_overlay_subtitle">Вимикає оверлей EOS і рендерер CEF, щоб запобігти вильотам через вичерпання пам\'яті в деяких іграх</string>
     <string name="binding_mode_simultaneous">Одночасно</string>
