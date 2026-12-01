@@ -139,4 +139,28 @@ class ElfNeededPatcherTest {
         val result = ElfNeededPatcher.patchBytes(orig).second
         assertTrue(result.toString(), result is ElfNeededPatcher.Result.Skipped)
     }
+    @Test
+    fun skipsWhenVersionNeedsNamesLibandroid() {
+        val orig = fixture("libhook_impl.elf")
+        val bb = ByteBuffer.wrap(orig).order(ByteOrder.LITTLE_ENDIAN)
+        val shoff = bb.getLong(40).toInt()
+        val shentsize = bb.getShort(58).toInt()
+        val shnum = bb.getShort(60).toInt()
+        val sec = (0 until shnum).map { shoff + it * shentsize }
+        val dyn = sec.first { bb.getInt(it + 4) == 6 }
+        val strOff = bb.getLong(shoff + bb.getInt(dyn + 40) * shentsize + 24).toInt()
+        var p = bb.getLong(dyn + 24).toInt()
+        var androidVal = -1L
+        while (bb.getLong(p) != 0L) {
+            if (bb.getLong(p) == 1L && String(orig, strOff + bb.getLong(p + 8).toInt(), 13) == "libandroid.so") androidVal = bb.getLong(p + 8)
+            p += 16
+        }
+        assertTrue(androidVal >= 0)
+        // Point the first version-needs entry's file name at the libandroid.so string.
+        val verneed = sec.first { bb.getInt(it + 4) == 0x6ffffffe }
+        bb.putInt(bb.getLong(verneed + 24).toInt() + 4, androidVal.toInt())
+        val (out, result) = ElfNeededPatcher.patchBytes(orig)
+        assertTrue(result.toString(), result is ElfNeededPatcher.Result.Skipped)
+        assertArrayEquals(orig, out)
+    }
 }

@@ -21,6 +21,7 @@ object ElfNeededPatcher {
 
     private const val EM_AARCH64 = 183
     private const val SHT_DYNAMIC = 6
+    private const val SHT_GNU_VERNEED = 0x6ffffffe
     private const val DT_NULL = 0L
     private const val DT_NEEDED = 1L
     private const val DT_SONAME = 14L
@@ -105,11 +106,12 @@ object ElfNeededPatcher {
         var dynSize = 0L
         var strOff = -1L
         var strSize = 0L
+        var strIdx = -1
 
         val shoff = bb.getLong(40)
         val shentsize = bb.getShort(58).toInt() and 0xffff
         val shnum = bb.getShort(60).toInt() and 0xffff
-        if (shoff > 0 && shnum > 0 && shentsize >= 64 && shoff + shnum.toLong() * shentsize <= data.size) {
+        if (shoff > 0 && shoff < data.size && shnum > 0 && shentsize >= 64 && shoff + shnum.toLong() * shentsize <= data.size) {
             for (i in 0 until shnum) {
                 val h = (shoff + i.toLong() * shentsize).toInt()
                 if (bb.getInt(h + 4) == SHT_DYNAMIC) {
@@ -117,6 +119,7 @@ object ElfNeededPatcher {
                     dynSize = bb.getLong(h + 32)
                     val link = bb.getInt(h + 40)
                     if (link in 1 until shnum) {
+                        strIdx = link
                         val s = (shoff + link.toLong() * shentsize).toInt()
                         strOff = bb.getLong(s + 24)
                         strSize = bb.getLong(s + 32)
@@ -128,8 +131,8 @@ object ElfNeededPatcher {
         if (dynOff < 0 || strOff < 0) {
             return Result.Skipped("no SHT_DYNAMIC section with a linked string table")
         }
-        if (dynOff <= 0 || dynSize <= 0 || dynOff + dynSize > data.size) return Result.Skipped("dynamic section out of range")
-        if (strOff <= 0 || strSize <= 0 || strOff + strSize > data.size) return Result.Skipped("string table out of range")
+        if (dynOff <= 0 || dynSize <= 0 || dynOff > data.size || dynSize > data.size - dynOff) return Result.Skipped("dynamic section out of range")
+        if (strOff <= 0 || strSize <= 0 || strOff > data.size || strSize > data.size - strOff) return Result.Skipped("string table out of range")
 
         val needed = FROM.toByteArray()
         val candidates = mutableListOf<Long>() // string offsets of NEEDED entries naming FROM
@@ -145,6 +148,20 @@ object ElfNeededPatcher {
                 if (tag == DT_NEEDED) allNeeded.add(value) else otherUses.add(value)
             }
             p += 16
+        }
+        // A version-needs entry for the library names it through the same string; rewriting it would ask libdl.so for its versions.
+        for (i in 0 until shnum) {
+            val h = (shoff + i.toLong() * shentsize).toInt()
+            if (bb.getInt(h + 4) != SHT_GNU_VERNEED || bb.getInt(h + 40) != strIdx) continue
+            var vn = bb.getLong(h + 24)
+            var n = bb.getInt(h + 44)
+            while (n-- > 0) {
+                if (vn <= 0 || vn > data.size - 16L) return Result.Skipped("version needs out of range")
+                otherUses.add(bb.getInt(vn.toInt() + 4).toLong() and 0xffffffffL)
+                val next = bb.getInt(vn.toInt() + 12).toLong() and 0xffffffffL
+                if (next == 0L) break
+                vn += next
+            }
         }
         for (v in allNeeded) {
             if (v < 0 || v + needed.size + 1 > strSize) continue
