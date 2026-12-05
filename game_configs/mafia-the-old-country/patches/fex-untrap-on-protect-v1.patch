@@ -1,0 +1,77 @@
+diff --git a/Source/Windows/ARM64EC/Module.cpp b/Source/Windows/ARM64EC/Module.cpp
+index a48646d..e8e70e9 100644
+--- a/Source/Windows/ARM64EC/Module.cpp
++++ b/Source/Windows/ARM64EC/Module.cpp
+@@ -161,6 +161,7 @@ struct ThreadCPUArea {
+ 
+ struct FrontendThreadData {
+   bool InLockedRWXRead {};
++  bool InLockedRWXProtect {};
+ };
+ 
+ namespace {
+@@ -1530,14 +1531,63 @@ void NotifyMemoryFree(void* Address, SIZE_T Size, ULONG FreeType, BOOL After, NT
+   }
+ }
+ 
++// LOCAL TEST PATCH (Mafia: The Old Country, Denuvo): NtProtectVirtualMemory writes its out parameters (base, size, old
++// protection) from the unix side of the syscall. Denuvo keeps those variables inside its own RWX section, and when FEX
++// has trapped that page (write-protected it for SMC detection) the write fails and the call returns
++// STATUS_ACCESS_VIOLATION. Same class of problem as the NtReadFile case handled for P5R.exe below: there is no way to see
++// the out pointers from this notification, so untrap every RWX interval of the main image for the duration of the call.
++static bool UnprotectImageOnProtectEnabled() {
++  static const bool Enabled = [] {
++    const char* Value = getenv("FEX_EXP_UNPROTECT_ON_PROTECT");
++    if (Value) {
++      return Value[0] == '1';
++    }
++    return AppConfigName == "MafiaTheOldCountry.exe";
++  }();
++  return Enabled;
++}
++
++static std::pair<uint64_t, uint64_t> MainImageRange() {
++  static const std::pair<uint64_t, uint64_t> Range = [] {
++    const auto Base = reinterpret_cast<uint64_t>(reinterpret_cast<__TEB*>(NtCurrentTeb())->Peb->ImageBaseAddress);
++    const auto* Dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(Base);
++    const auto* Nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(Base + Dos->e_lfanew);
++    return std::pair<uint64_t, uint64_t> {Base, Nt->OptionalHeader.SizeOfImage};
++  }();
++  return Range;
++}
++
+ void NotifyMemoryProtect(void* Address, SIZE_T Size, ULONG NewProt, BOOL After, NTSTATUS Status) {
+-  if (!InvalidationTracker || !GetCPUArea().ThreadState()) {
++  auto* ThreadState = GetCPUArea().ThreadState();
++  if (!InvalidationTracker || !ThreadState) {
+     return;
+   }
+ 
+   if (!After) {
+     ThreadCreationMutex.lock();
++    if (UnprotectImageOnProtectEnabled()) {
++      static std::atomic<uint64_t> Count {};
++      const auto N = Count.fetch_add(1);
++      auto& InLockedRWXProtect = GetFrontendThreadData(ThreadState)->InLockedRWXProtect;
++      const auto [Base, ImageSize] = MainImageRange();
++      CTX->GetCodeInvalidationMutex().lock();
++      const bool Hit = InvalidationTracker->BeginUntrackedWriteLocked(Base, ImageSize);
++      if (N < 64 || (N & 1023) == 0) {
++        LogMan::Msg::IFmt("[protect-untrap] #{} NtProtectVirtualMemory({:X}, {:X}, {:X}) image {:X}+{:X} hit={}", N,
++                          reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt, Base, ImageSize, Hit);
++      }
++      if (Hit) {
++        InLockedRWXProtect = true;
++      } else {
++        CTX->GetCodeInvalidationMutex().unlock();
++      }
++    }
+   } else {
++    auto& InLockedRWXProtect = GetFrontendThreadData(ThreadState)->InLockedRWXProtect;
++    if (InLockedRWXProtect) {
++      InLockedRWXProtect = false;
++      CTX->GetCodeInvalidationMutex().unlock();
++    }
+     if (!Status) {
+       InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt);
+     }

@@ -1,0 +1,81 @@
+diff --git a/Source/Windows/ARM64EC/Module.cpp b/Source/Windows/ARM64EC/Module.cpp
+index a48646d..e83a12b 100644
+--- a/Source/Windows/ARM64EC/Module.cpp
++++ b/Source/Windows/ARM64EC/Module.cpp
+@@ -1530,18 +1530,70 @@ void NotifyMemoryFree(void* Address, SIZE_T Size, ULONG FreeType, BOOL After, NT
+   }
+ }
+ 
++// LOCAL TEST PATCH (Mafia: The Old Country, Denuvo): NtProtectVirtualMemory writes its out parameters (base, size, old
++// protection) from the unix side of the syscall. Denuvo keeps those variables inside its own RWX section, and when FEX
++// has trapped that page (write-protected it for SMC detection) the write fails and the call returns
++// STATUS_ACCESS_VIOLATION. Same class of problem as the NtReadFile case handled for P5R.exe below: there is no way to see
++// the out pointers from this notification, so untrap every RWX interval of the main image for the duration of the call.
++static bool UnprotectImageOnProtectEnabled() {
++  static const bool Enabled = [] {
++    const char* Value = getenv("FEX_EXP_UNPROTECT_ON_PROTECT");
++    if (Value) {
++      return Value[0] == '1';
++    }
++    return AppConfigName == "MafiaTheOldCountry.exe";
++  }();
++  return Enabled;
++}
++
++static std::pair<uint64_t, uint64_t> MainImageRange() {
++  static const std::pair<uint64_t, uint64_t> Range = [] {
++    const auto Base = reinterpret_cast<uint64_t>(reinterpret_cast<__TEB*>(NtCurrentTeb())->Peb->ImageBaseAddress);
++    const auto* Dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(Base);
++    const auto* Nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(Base + Dos->e_lfanew);
++    return std::pair<uint64_t, uint64_t> {Base, Nt->OptionalHeader.SizeOfImage};
++  }();
++  return Range;
++}
++
+ void NotifyMemoryProtect(void* Address, SIZE_T Size, ULONG NewProt, BOOL After, NTSTATUS Status) {
+-  if (!InvalidationTracker || !GetCPUArea().ThreadState()) {
++  auto* ThreadState = GetCPUArea().ThreadState();
++  if (!InvalidationTracker || !ThreadState) {
++    return;
++  }
++
++  if (!UnprotectImageOnProtectEnabled()) {
++    if (!After) {
++      ThreadCreationMutex.lock();
++    } else {
++      if (!Status) {
++        InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt);
++      }
++      ThreadCreationMutex.unlock();
++    }
+     return;
+   }
+ 
++  // LOCAL TEST PATCH v2: hold no lock across the syscall. When NtProtectVirtualMemory faults writing its out
++  // parameters, ntdll returns to the guest through the syscall fault path and the After notification never comes,
++  // so a lock taken in the Before notification would stay locked for good (the next thread creation then hangs).
+   if (!After) {
+-    ThreadCreationMutex.lock();
+-  } else {
+-    if (!Status) {
+-      InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt);
++    static std::atomic<uint64_t> Count {};
++    const auto N = Count.fetch_add(1);
++    const auto [Base, ImageSize] = MainImageRange();
++    bool Hit = false;
++    {
++      std::scoped_lock Lock(ThreadCreationMutex);
++      std::scoped_lock CodeLock(CTX->GetCodeInvalidationMutex());
++      Hit = InvalidationTracker->BeginUntrackedWriteLocked(Base, ImageSize);
+     }
+-    ThreadCreationMutex.unlock();
++    if (N < 64 || (N & 1023) == 0) {
++      LogMan::Msg::IFmt("[protect-untrap] #{} NtProtectVirtualMemory({:X}, {:X}, {:X}) image {:X}+{:X} hit={}", N,
++                        reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt, Base, ImageSize, Hit);
++    }
++  } else if (!Status) {
++    std::scoped_lock Lock(ThreadCreationMutex);
++    InvalidationTracker->HandleMemoryProtectionNotification(reinterpret_cast<uint64_t>(Address), static_cast<uint64_t>(Size), NewProt);
+   }
+ }
+ 

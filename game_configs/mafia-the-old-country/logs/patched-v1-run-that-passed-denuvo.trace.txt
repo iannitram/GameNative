@@ -1,0 +1,347 @@
+257905.002:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000025,0xc9ef90,0x00000040,0x0)
+257905.020:00dc:00e0:fixme:virtual:NtQueryVirtualMemory (0xffffffffffffffff,0xc9cd30,info_class=1002,0xc9cd40,16,0x0) Unknown information class
+257906.278:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001a,0xc9ecd8,0x00000008,0x0)
+257906.282:00dc:00e0:trace:process:GetEnvironmentVariableW (L"WINEUNIXCP" 0000000000C9EA10 85)
+257906.290:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"@tzres.dll,-34352" 0000000000000000 0)
+257906.290:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"@tzres.dll,-34352" 00000000011E5D80 18)
+257906.291:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"@tzres.dll,-34353" 0000000000000000 0)
+257906.291:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"@tzres.dll,-34353" 00000000011E5DB0 18)
+257906.377:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_NO_VR" 00000000011F0020 260)
+257906.377:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_LOG_LEVEL" 00000000011F0020 260)
+257906.394:00dc:00e0:trace:thread:NtQueryInformationThread (0x58,0,0xc9e920,30,0x0)
+257906.401:00dc:00e0:fixme:ntdll:EtwRegisterTraceGuidsW   register trace class {12e1ddac-7ebb-434f-bc58-54c27d745f8f}
+257906.402:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000024,0xc9e95c,0x00000004,0x0)
+257906.402:00dc:00e0:trace:process:GetEnvironmentVariableW (L"OCIO_DISABLE_ALL_CACHES" 0000000000000000 0)
+257906.402:00dc:00e0:trace:process:GetEnvironmentVariableW (L"oanocache" 0000000000000000 0)
+257906.467:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9e18c,0x00000004,0x0)
+257906.467:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9e18c,0x00000004,0x0)
+257906.468:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9e18c,0x00000004,0x0)
+257906.468:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9e18c,0x00000004,0x0)
+257906.469:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9e18c,0x00000004,0x0)
+257906.469:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9e18c,0x00000004,0x0)
+257906.469:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0xc9ef28,0x00000008,0x0)
+257906.727:00dc:00e0:trace:thread:NtSetInformationThread (0xfffffffffffffffe,17,0x0,0)
+257906.796:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0xc9fe00,0x00000008,0xc9fdf0)
+257908.339:00dc:00e0:trace:process:GetEnvironmentVariableW (L"WINE_SHRINK_ENV" 0000000000C9F450 80)
+257908.339:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamGameId" 0000000000C9F450 80)
+257908.352:00dc:00e0:warn:seh:dispatch_exception "[S_API] SteamAPI_Init(): SteamAPI_IsSteamRunning() did not locate a running instance of Steam.\n"
+257908.495:00dc:00e0:trace:steamclient:DllMain (0000006FF0AE0000, 1, 0000000000000000)
+257908.605:00dc:00e0:err:kerberos:kerberos_LsaApInitializePackage no Kerberos support, expect problems
+257908.674:00dc:00e0:warn:seh:dispatch_exception "[S_API] SteamAPI_Init(): Loaded 'C:\\Program Files (x86)\\Steam\\steamclient64.dll' OK.\n"
+257908.676:00dc:00e0:trace:steamclient:CreateInterface name: SteamClient017, return_code: 0000000000000000
+257908.676:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C9DE20 2048)
+257908.676:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C9CE20 2048)
+257908.724:00dc:00e0:trace:steamclient:steamclient_init Loaded host steamclient from "/data/data/app.gamenat.sd/files/imagefs/usr/lib/libsteamclient.so"
+257908.724:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamClient017
+257908.724:00dc:00e0:warn:steamclient:get_mem_from_steamclient_dll Module not found, err 126.
+257908.724:00dc:00e0:trace:steamclient:create_winISteamClient_SteamClient017 -> 000000000127A550
+257908.724:00dc:00e0:trace:steamclient:CreateInterface name: SteamClient020, return_code: 0000000000000000
+257908.724:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C9DE20 2048)
+257908.724:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C9CE20 2048)
+257908.724:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamClient020
+257908.724:00dc:00e0:trace:steamclient:create_winISteamClient_SteamClient020 -> 000000000127A640
+257908.724:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_CreateSteamPipe 000000000127A640
+257908.724:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_ConnectToGlobalUser 000000000127A640
+257909.734:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_GetISteamGenericInterface 000000000127A640
+257909.751:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamUtils010
+257909.751:00dc:00e0:trace:steamclient:create_winISteamUtils_SteamUtils010 -> 000000000127A6D0
+257909.751:00dc:00e0:trace:steamclient:winISteamUtils_SteamUtils010_GetAppID 000000000127A6D0
+257909.751:00dc:00e0:trace:process:SetEnvironmentVariableW (L"SteamOverlayGameId" L"1941540")
+257909.773:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_Set_SteamAPI_CCheckCallbackRegisteredInProcess 000000000127A640
+257909.773:00dc:00e0:fixme:steamclient:manual_convert_Set_SteamAPI_CCheckCallbackRegisteredInProcess_func_156 not implemented!
+257909.773:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_GetISteamUser 000000000127A640
+257909.773:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamUser021
+257909.773:00dc:00e0:trace:steamclient:create_winISteamUser_SteamUser021 -> 000000000127A790
+257909.773:00dc:00e0:trace:steamclient:winISteamUser_SteamUser021_GetSteamID 000000000127A790
+257910.834:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0xc9fdf0,0x00000008,0xc9fdc0)
+257910.846:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0xc9fdf0,0x00000004,0xc9fdc0)
+257910.847:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0xc9fdf0,0x00000008,0xc9fdc0)
+257910.868:00dc:00e0:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0xc9fdf0.
+257910.873:00dc:00e0:trace:thread:NtSetInformationThread (0xd0,17,0x0,0)
+257910.873:00dc:00e0:trace:thread:NtQueryInformationThread (0xd0,0,0xc9f890,30,0x0)
+257910.874:00dc:00e0:trace:thread:NtQueryInformationThread (0xd0,0,0x1000ffc68,30,0x0)
+257910.875:00dc:00e0:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xd0, access 0x68, attributes 0, flags 0, handle 0xc9fdf0.
+257911.565:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257911.581:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257911.583:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257911.605:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257911.610:00dc:00e4:trace:thread:NtSetInformationThread (0xd8,17,0x0,0)
+257911.610:00dc:00e4:trace:thread:NtQueryInformationThread (0xd8,0,0x2d4f900,30,0x0)
+257911.611:00dc:00e4:trace:thread:NtQueryInformationThread (0xd8,0,0x1002ff7e8,30,0x0)
+257911.612:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257911.613:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xd8, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257911.616:00dc:00e4:trace:thread:NtSetInformationThread (0xdc,17,0x0,0)
+257911.616:00dc:00e4:trace:thread:NtQueryInformationThread (0xdc,0,0x2d4f900,30,0x0)
+257911.617:00dc:00e4:trace:thread:NtQueryInformationThread (0xdc,0,0x1002ff7e8,30,0x0)
+257911.617:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xdc, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257911.858:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"%COMPUTERNAME%" 0000000000000000 0)
+257911.858:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"%COMPUTERNAME%" 000000000127A850 4)
+257911.888:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000000000000 0)
+257911.888:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 000000000120D970 31)
+257911.953:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000000000000 0)
+257911.953:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000001211400 31)
+257911.970:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000000000000 0)
+257911.970:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000001211400 31)
+257911.972:00dc:00e0:fixme:nls:get_dummy_preferred_ui_language (0x8 0x409 0000000000C946D0 0000000000000000 0000000000C946D8) returning a dummy value (current locale)
+257911.972:00dc:00e0:fixme:nls:get_dummy_preferred_ui_language (0x8 0x409 0000000000C946D0 000000000127A820 0000000000C946D8) returning a dummy value (current locale)
+257911.972:00dc:00e0:fixme:nls:get_dummy_preferred_ui_language (0x8 0x409 0000000000C946D8 0000000000000000 0000000000C946D0) returning a dummy value (current locale)
+257911.972:00dc:00e0:fixme:nls:get_dummy_preferred_ui_language (0x8 0x409 0000000000C946D8 000000000127A820 0000000000C946D0) returning a dummy value (current locale)
+257912.005:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000000000000 0)
+257912.005:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000001211460 31)
+257912.025:00dc:00e0:fixme:cryptasn:CryptDecodeObjectEx Unsupported decoder for lpszStructType 1.3.6.1.4.1.311.2.1.4
+257912.025:00dc:00e0:fixme:cryptasn:CryptDecodeObjectEx Unsupported decoder for lpszStructType 1.3.6.1.4.1.311.2.1.4
+257912.025:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000000000000 0)
+257912.025:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000001211580 31)
+257912.041:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000000000000 0)
+257912.041:00dc:00e0:trace:process:ExpandEnvironmentStringsW (L"C:\\windows\\system32\\rsaenh.dll" 0000000001211760 31)
+257912.127:00dc:00e0:fixme:crypt:I_CertUpdateStore semi-stub
+257912.134:00dc:00e0:trace:steamclient:CreateInterface name: SteamClient015, return_code: 0000000000C946D8
+257912.134:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93400 2048)
+257912.134:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92400 2048)
+257912.134:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamClient015
+257912.134:00dc:00e0:trace:steamclient:create_winISteamClient_SteamClient015 -> 0000000002E60AB0
+257912.134:00dc:00e0:trace:steamclient:winISteamClient_SteamClient015_GetISteamUser 0000000002E60AB0
+257912.134:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamUser017
+257912.134:00dc:00e0:trace:steamclient:create_winISteamUser_SteamUser017 -> 0000000002E60B40
+257912.134:00dc:00e0:trace:steamclient:winISteamClient_SteamClient015_GetISteamApps 0000000002E60AB0
+257912.134:00dc:00e0:trace:steamclient:create_win_interface trying to create STEAMAPPS_INTERFACE_VERSION006
+257912.134:00dc:00e0:trace:steamclient:create_winISteamApps_STEAMAPPS_INTERFACE_VERSION006 -> 0000000002E60BD0
+257912.134:00dc:00e0:trace:steamclient:winISteamApps_STEAMAPPS_INTERFACE_VERSION006_GetAvailableGameLanguages 0000000002E60BD0
+257912.165:00dc:00e0:trace:steamclient:winISteamUser_SteamUser017_GetSteamID 0000000002E60B40
+257912.165:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9441c,0x00000004,0x0)
+257912.165:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9441c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93d1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93d1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:steamclient:winISteamUser_SteamUser017_GetSteamID 0000000002E60B40
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.170:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.172:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.172:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.173:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.173:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.173:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.173:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93c1c,0x00000004,0x0)
+257912.174:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9441c,0x00000004,0x0)
+257912.174:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc9441c,0x00000004,0x0)
+257912.174:00dc:00e0:trace:steamclient:winISteamUser_SteamUser017_RequestEncryptedAppTicket 0000000002E60B40
+257912.174:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_GetISteamGenericInterface 000000000127A640
+257912.174:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamUtils010
+257912.174:00dc:00e0:trace:steamclient:create_win_interface -> 000000000127A6D0
+257912.174:00dc:00e0:trace:steamclient:winISteamUtils_SteamUtils010_GetAppID 000000000127A6D0
+257912.174:00dc:00e0:trace:steamclient:winISteamUtils_SteamUtils010_RunFrame 000000000127A6D0
+257912.174:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_GetISteamGenericInterface 000000000127A640
+257912.174:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamController008
+257912.174:00dc:00e0:trace:steamclient:create_winISteamController_SteamController008 -> 0000000002E60C60
+257912.174:00dc:00e0:trace:steamclient:winISteamClient_SteamClient020_GetISteamGenericInterface 000000000127A640
+257912.174:00dc:00e0:trace:steamclient:create_win_interface trying to create SteamInput006
+257912.174:00dc:00e0:trace:steamclient:create_winISteamInput_SteamInput006 -> 0000000002E60CF0
+257912.174:00dc:00e0:trace:steamclient:winISteamInput_SteamInput006_RunFrame 0000000002E60CF0
+257912.174:00dc:00e0:trace:steamclient:winISteamController_SteamController008_RunFrame 0000000002E60C60
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 1040044, u_size 784.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 1270006, u_size 16.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 1270009, u_size 144.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 1040011, u_size 260.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 1101, u_size 20.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 336, u_size 12.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 304, u_size 12.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.174:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 1040011, u_size 260.
+257912.174:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.174:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.174:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.206:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257912.212:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257912.213:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257912.214:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257912.229:00dc:00e4:trace:thread:NtSetInformationThread (0xdc,17,0x0,0)
+257912.229:00dc:00e4:trace:thread:NtQueryInformationThread (0xdc,0,0x2d4f900,30,0x0)
+257912.230:00dc:00e4:trace:thread:NtQueryInformationThread (0xdc,0,0x1002ff7e8,30,0x0)
+257912.230:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257912.231:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xdc, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257912.231:00dc:00e4:trace:thread:NtSetInformationThread (0xe0,17,0x0,0)
+257912.232:00dc:00e4:trace:thread:NtQueryInformationThread (0xe0,0,0x2d4f900,30,0x0)
+257912.232:00dc:00e4:trace:thread:NtQueryInformationThread (0xe0,0,0x1002ff7e8,30,0x0)
+257912.232:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xe0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257912.282:00dc:00e0:trace:steamclient:winISteamUtils_SteamUtils010_RunFrame 000000000127A6D0
+257912.282:00dc:00e0:trace:steamclient:winISteamInput_SteamInput006_RunFrame 0000000002E60CF0
+257912.282:00dc:00e0:trace:steamclient:winISteamController_SteamController008_RunFrame 0000000002E60C60
+257912.282:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.282:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.282:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.379:00dc:00e0:trace:steamclient:winISteamUtils_SteamUtils010_RunFrame 000000000127A6D0
+257912.379:00dc:00e0:trace:steamclient:winISteamInput_SteamInput006_RunFrame 0000000002E60CF0
+257912.379:00dc:00e0:trace:steamclient:winISteamController_SteamController008_RunFrame 0000000002E60C60
+257912.379:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.379:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.379:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.492:00dc:00e0:trace:steamclient:winISteamUtils_SteamUtils010_RunFrame 000000000127A6D0
+257912.492:00dc:00e0:trace:steamclient:winISteamInput_SteamInput006_RunFrame 0000000002E60CF0
+257912.492:00dc:00e0:trace:steamclient:winISteamController_SteamController008_RunFrame 0000000002E60C60
+257912.492:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.492:00dc:00e0:trace:steamclient:steamclient_Steam_BGetCallback id 703, u_size 16.
+257912.492:00dc:00e0:trace:steamclient:steamclient_callback_message_receive SteamAPICallCompleted_t id 154, size 4 -> 4.
+257912.492:00dc:00e0:trace:steamclient:Steam_GetAPICallResult 1, x, 0000000002E60DB0, 4, 154, 0000000000C94530
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93380 2048)
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92380 2048)
+257912.492:00dc:00e0:trace:steamclient:winISteamUser_SteamUser017_GetEncryptedAppTicket 0000000002E60B40
+257912.492:00dc:00e0:trace:steamclient:Steam_FreeLastCallback 1
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93460 2048)
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92460 2048)
+257912.492:00dc:00e0:trace:steamclient:Steam_BGetCallback 1, 0000000000C945A0, 0000000000C94608
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamAppId" 0000000000C93410 2048)
+257912.492:00dc:00e0:trace:process:GetEnvironmentVariableW (L"IgnoreChildProcesses" 0000000000C92410 2048)
+257912.748:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257912.764:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257912.765:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257912.766:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257912.779:00dc:00e4:trace:thread:NtSetInformationThread (0xdc,17,0x0,0)
+257912.779:00dc:00e4:trace:thread:NtQueryInformationThread (0xdc,0,0x2d4f900,30,0x0)
+257912.779:00dc:00e4:trace:thread:NtQueryInformationThread (0xdc,0,0x1002ff7e8,30,0x0)
+257912.779:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257912.781:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xdc, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257912.781:00dc:00e4:trace:thread:NtSetInformationThread (0xe4,17,0x0,0)
+257912.781:00dc:00e4:trace:thread:NtQueryInformationThread (0xe4,0,0x2d4f900,30,0x0)
+257912.781:00dc:00e4:trace:thread:NtQueryInformationThread (0xe4,0,0x1002ff7e8,30,0x0)
+257912.781:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0xe4, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257913.148:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257913.295:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257913.304:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257913.304:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257913.305:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257913.320:00dc:00e4:trace:thread:NtSetInformationThread (0x128,17,0x0,0)
+257913.321:00dc:00e4:trace:thread:NtQueryInformationThread (0x128,0,0x2d4f900,30,0x0)
+257913.321:00dc:00e4:trace:thread:NtQueryInformationThread (0x128,0,0x1002ff7e8,30,0x0)
+257913.322:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257913.323:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x128, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257913.324:00dc:00e4:trace:thread:NtSetInformationThread (0x12c,17,0x0,0)
+257913.324:00dc:00e4:trace:thread:NtQueryInformationThread (0x12c,0,0x2d4f900,30,0x0)
+257913.324:00dc:00e4:trace:thread:NtQueryInformationThread (0x12c,0,0x1002ff7e8,30,0x0)
+257913.324:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x12c, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257913.763:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257913.841:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257913.856:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257913.856:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257913.874:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257913.875:00dc:00e4:trace:thread:NtSetInformationThread (0x128,17,0x0,0)
+257913.876:00dc:00e4:trace:thread:NtQueryInformationThread (0x128,0,0x2d4f900,30,0x0)
+257913.876:00dc:00e4:trace:thread:NtQueryInformationThread (0x128,0,0x1002ff7e8,30,0x0)
+257913.877:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257913.878:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x128, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257913.878:00dc:00e4:trace:thread:NtSetInformationThread (0x12c,17,0x0,0)
+257913.879:00dc:00e4:trace:thread:NtQueryInformationThread (0x12c,0,0x2d4f900,30,0x0)
+257913.879:00dc:00e4:trace:thread:NtQueryInformationThread (0x12c,0,0x1002ff7e8,30,0x0)
+257913.879:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x12c, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257914.076:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257914.397:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257914.401:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257914.401:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257914.402:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257914.417:00dc:00e4:trace:thread:NtSetInformationThread (0x128,17,0x0,0)
+257914.417:00dc:00e4:trace:thread:NtQueryInformationThread (0x128,0,0x2d4f900,30,0x0)
+257914.417:00dc:00e4:trace:thread:NtQueryInformationThread (0x128,0,0x1002ff7e8,30,0x0)
+257914.417:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257914.418:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x128, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257914.419:00dc:00e4:trace:thread:NtSetInformationThread (0x12c,17,0x0,0)
+257914.419:00dc:00e4:trace:thread:NtQueryInformationThread (0x12c,0,0x2d4f900,30,0x0)
+257914.419:00dc:00e4:trace:thread:NtQueryInformationThread (0x12c,0,0x1002ff7e8,30,0x0)
+257914.419:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x12c, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257914.478:00dc:00e0:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x7ffce948,30,0x0)
+257914.534:00dc:00e8:trace:thread:SetThreadDescription (FFFFFFFFFFFFFFFE, L"wine_wininet_collect_connections")
+257914.534:00dc:00e8:trace:thread:NtSetInformationThread (0xfffffffffffffffe,38,0x4a9fe40,10)
+257914.534:00dc:00e8:trace:thread:NtQueryInformationThread (0xfffffffffffffffe,0,0x1004ff258,30,0x0)
+257914.599:00dc:00e0:trace:steamclient:winISteamUser_SteamUser017_GetSteamID 0000000002E60B40
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.664:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000000c,0xc93bfc,0x00000004,0x0)
+257914.695:00dc:00e0:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION
+257914.695:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000003,0xc9f618,0x00000060,0x0)
+257914.702:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000003,0xc9f018,0x00000058,0x0)
+257914.702:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_WSI_DRIVER" 0000000002E8FAE0 260)
+257914.702:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_CONFIG_FILE" 0000000002E8FAE0 260)
+257914.702:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_CONFIG" 0000000002E8FAE0 260)
+257914.707:00dc:00e0:trace:process:GetEnvironmentVariableW (L"SteamDeck" 0000000002E8FAE0 260)
+257914.809:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_DEBUG" 0000000002E8FAE0 260)
+257914.826:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_FILTER_DEVICE_NAME" 0000000002E8FD00 260)
+257914.826:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_FILTER_DEVICE_UUID" 0000000002E8FD00 260)
+257914.826:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_ENABLE_NVAPI" 0000000002E8FD00 260)
+257914.826:00dc:00e0:trace:process:GetEnvironmentVariableW (L"DXVK_HDR" 0000000002E8FD00 260)
+257914.842:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000003,0xc9ee48,0x00000058,0x0)
+257914.842:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000003,0xc9ee48,0x00000058,0x0)
+257914.842:00dc:00e0:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000003,0xc9ef08,0x00000058,0x0)
+257914.842:00dc:00e0:trace:process:GetEnvironmentVariableW (L"OPENSSL_ia32cap" 000000014AE81E20 48)
+257914.896:00dc:00e0:trace:thread:NtSetInformationThread (0x144,3,0xc9fb6c,4)
+257914.985:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x00000007,0x2d4fe60,0x00000008,0x2d4fe30)
+257915.001:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001f,0x2d4fe60,0x00000004,0x2d4fe30)
+257915.002:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+257915.021:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+257915.021:00dc:00e4:trace:thread:NtSetInformationThread (0x148,17,0x0,0)
+257915.023:00dc:00e4:trace:thread:NtQueryInformationThread (0x148,0,0x2d4f900,30,0x0)
+257915.024:00dc:00e4:trace:thread:NtQueryInformationThread (0x148,0,0x1002ff7e8,30,0x0)
