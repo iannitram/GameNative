@@ -1,0 +1,53 @@
+00e4: get_process_debug_info( handle=ffffffff )
+00e4: get_process_debug_info() = PORT_NOT_SET { debug=0000, debug_children=1, image={} }
+258499.106:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000007FFC96EEC0, context_flags 0x10000b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.106:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000000100301050, context_flags 0x10004b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.106:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.106:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.106:00dc:00e4:trace:process:NtQueryInformationProcess (0xffffffffffffffff,0x0000001e,0x2d4fe60,0x00000008,0x2d4fe30)
+00e4: get_process_debug_info( handle=ffffffff )
+00e4: get_process_debug_info() = PORT_NOT_SET { debug=0000, debug_children=1, image={} }
+258499.110:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000000100301050, context_flags 0x10004b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.110:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.110:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+00e4: open_file_object( access=00120089, attributes=00000040, rootdir=0000, sharing=00000001, options=00000060, filename=L"\\??\\TitanHide" )
+00e4: open_file_object() = OBJECT_NAME_NOT_FOUND { handle=0000 }
+258499.133:00dc:00e0:trace:seh:RtlInitializeExtendedContext2 context 0000007FFEF9EEC0, context_flags 0x10000b, context_ex 0000007FFEF9EEB8, compaction_mask ffffffffffffffff.
+258499.165:00dc:00e0:trace:seh:RtlInitializeExtendedContext2 context 0000000100101050, context_flags 0x10004b, context_ex 0000007FFEF9EEB8, compaction_mask ffffffffffffffff.
+258499.165:00dc:00e0:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100101520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.165:00dc:00e0:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100101520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.165:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000007FFC96EEC0, context_flags 0x10000b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.181:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000000100301050, context_flags 0x10004b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.181:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.181:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.181:00dc:00e4:trace:thread:NtGetNextThread process 0xffffffffffffffff, thread 0x0, access 0x68, attributes 0, flags 0, handle 0x2d4fe60.
+00e4: get_next_thread( process=ffffffff, last=0000, access=00000068, attributes=00000000, flags=00000000 )
+00e4: get_next_thread() = 0 { handle=00d8 }
+258499.197:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000000100301050, context_flags 0x10004b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.197:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.197:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.197:00dc:00e4:trace:thread:NtSetInformationThread (0xd8,17,0x0,0)
+00e4: set_thread_info( handle=00d8, priority=0, base_priority=0, affinity=00000000, entry_point=00000000, token=0000, disable_boost=0, mask=00000040, desc=L"" )
+00e4: set_thread_info() = 0
+258499.200:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000000100301050, context_flags 0x10004b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.200:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.200:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.200:00dc:00e4:trace:thread:NtQueryInformationThread (0xd8,0,0x2d4f900,30,0x0)
+00e4: get_thread_info( handle=00d8, access=00000000 )
+00e4: get_thread_info() = 0 { pid=00dc, tid=00e0, teb=7ffc0000, entry_point=1584e8000, affinity=000000ff, exit_code=259, priority=9, base_priority=0, suspend_count=0, flags=00000001, desc_len=0, desc=L"" }
+258499.203:00dc:00e4:trace:seh:RtlInitializeExtendedContext2 context 0000000100301050, context_flags 0x10004b, context_ex 0000007FFC96EEB8, compaction_mask ffffffffffffffff.
+258499.203:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.203:00dc:00e4:trace:seh:RtlLocateExtendedFeature2 context_ex 0000000100301520, feature_id 2, xstate_config 000000007FFE03D8, length 0000000000000000.
+258499.203:00dc:00e4:trace:thread:NtQueryInformationThread (0xd8,0,0x1002ff7e8,30,0x0)
+00e4: get_thread_info( handle=00d8, access=00000000 )
+00e4: get_thread_info() = 0 { pid=00dc, tid=00e0, teb=7ffc0000, entry_point=1584e8000, affinity=000000ff, exit_code=259, priority=9, base_priority=0, suspend_count=0, flags=00000001, desc_len=0, desc=L"" }
+00e4: suspend_thread( handle=00d8, waited_handle=0000 )
+00e4: suspend_thread() = ACCESS_DENIED { count=0, wait_handle=0000 }
+00e4: get_thread_context( handle=00d8, context=0000, flags=00000000, native_flags=00000000, machine=aa64 )
+00e0: *sent signal* SIGUSR1
+00e4: get_thread_context() = PENDING { self=0, handle=00dc, contexts={} }
+00e4: get_inproc_sync_fd( handle=00dc )
+00e4: *fd* 00dc -> 836
+00e4: get_inproc_sync_fd() = 0 { type=6, access=00100000, sync_shm_idx=00000345 }
+00e4: *killed* exit_code=0
+set_inproc_event 828

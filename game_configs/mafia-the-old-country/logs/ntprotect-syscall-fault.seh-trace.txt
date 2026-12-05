@@ -1,0 +1,19 @@
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault code=c0000005 flags=0 addr=0x0 pc=0x6def77f0c4 tid=00dc
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  info[0]=0000000000000001
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  info[1]=000000015857919e
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault   x0=0000000000000000  x1=00000001000ffab8  x2=0000000000000000  x3=0000000000000008
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault   x4=0000006def1139ae  x5=0000000000000000  x6=0000000000c9fa88  x7=fffffffff76b760c
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault   x8=0000000000000020  x9=000000015857919e x10=0000000000c9f9a8 x11=000000708a55cae0
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  x12=000000015fc1b000 x13=000000000307aba6 x14=0000000000c9fa60 x15=fffffffff88cc5bc
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  x16=000000708a5c8bb8 x17=000000708a55da30 x18=000000007ffc0000 x19=0000000000c9f8d0
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  x20=0000000000000050 x21=0000006def79ecf0 x22=00000001000ffcd0 x23=0000006def77eba8
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  x24=000000014b8dae28 x25=000000015857919e x26=0000007fffaf1000 x27=0000007fffaf6000
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault  x28=0000007f90001240  fp=00000001000ffcb0  lr=0000006def77f094  sp=00000001000ffb60
+255504.307:00d8:00dc:trace:seh:handle_syscall_fault returning to user mode ip=0x7ffe687ac0 ret=c0000005
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
+255504.307:00d8:00dc:trace:seh:RtlInitializeExtendedContext2 context 0000007FFE50EEC0, context_flags 0x10000b, context_ex 0000007FFE50EEB8, compaction_mask ffffffffffffffff.
