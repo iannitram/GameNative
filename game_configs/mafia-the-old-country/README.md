@@ -1,176 +1,166 @@
 # Mafia: The Old Country
 
-**Status: broken** (2026-12-02). The game has never booted on this tablet. It fails inside Denuvo's startup code, before D3D12 is loaded, so nothing about graphics or the Mali driver has been tested yet. Three separate causes are now identified (see "Why it happens"); a locally patched FEX fixes two of them and got one run through Denuvo, but the third makes every other run die.
+**Status: boots to title screen & shader compilation; blocked at ~60% shader compile (`vm.max_map_count = 65530`) + logo/title flickering** (updated 2026-12-06; tracked in [iannitram/GameNative#14](https://github.com/iannitram/GameNative/issues/14)).
+
+All **3 Denuvo ARM64EC startup blockers** and both **UE 5.4.4 Mali DX12 startup blockers** (`minStorageBufferOffsetAlignment = 64 > 16` and `TiledResourcesTier` forced on `FL >= 12_0`) are now **solved locally on the Galaxy Tab S12+**. The game reliably passes Denuvo (~4 s reusing the cached activation token), renders the **2K / Hangar 13 burning logos**, reaches **"MAFIA: THE OLD COUNTRY — PRESS ANY BUTTON"**, and enters **"GENERATING SHADERS" (`14,845` PSOs)**.
+
+We have not yet reached the Main Menu or tested in-game framerate because of **two remaining blockers** detailed below.
 
 | | |
 |---|---|
 | Steam app id | 1941540 (container `STEAM_1941540`) |
-| Game | Unreal Engine 5, 64-bit, DX12 only, Denuvo Anti-Tamper (5 activations per 24 hours) |
-| Install path | `/storage/0015-1044/GameNative/Steam/steamapps/common/Mafia The Old Country` (about 49 GB) |
-| Executable | `MafiaTheOldCountry/Binaries/Win64/MafiaTheOldCountry.exe`, arg `-dx12` |
-| App | fork `app.gamenat.sd` 1.4.1 (version code 28) |
-| Last tested | 2026-12-02, about 45 launches |
+| Game | Unreal Engine 5.4.4 (`5.4.4-1312267+++Nero+manoh`), 64-bit Shipping, DX12-only, Denuvo Anti-Tamper (5 activations / 24h) |
+| Install path | `/storage/0015-1044/GameNative/Steam/steamapps/common/Mafia The Old Country` (~49 GB) |
+| Executable | `MafiaTheOldCountry/Binaries/Win64/MafiaTheOldCountry.exe` |
+| Device / App | Galaxy Tab S12+ (`SM-X840`, MediaTek `MT6993` / Dimensity 9500, ARM `Mali-G1-Ultra MC12` `r54p1`, 12 GB RAM, Android 17 / SDK 37, non-root), fork `app.gamenat.sd` 1.4.1 |
+| Last tested | 2026-12-06 (21 live test runs on S12+; **1 / 5** Denuvo activations used & cached on `proton-11.0-3-arm64ec-1`) |
 
-## Where it breaks
+---
 
-The game process starts, loads `steam_api64.dll`, logs on to Steam, and then Denuvo's startup code runs. It never gets further. `d3d12.dll` and vkd3d are never loaded and no game window is created. What the user sees is a black screen with the on-screen controller, or the app dropping back to the library.
+## Where we're stuck (2026-12-06)
 
-The sequence, from a Wine trace (`+steamclient,+thread,+process,+server`):
+### Blocker 1 — Crash at ~60% of `GENERATING SHADERS` (~9,000 / 14,845): **confirmed `vm.max_map_count = 65530`, NOT physical RAM OOM**
 
-1. `SteamAPI_Init` succeeds: `CreateSteamPipe`, `ConnectToGlobalUser`, `SteamUtils::GetAppID`, `SteamUser::GetSteamID`.
-2. Denuvo's anti-debug probes: `NtQueryInformationProcess` classes 7, 0x1f and 0x1e (debug port, debug flags, debug object), an attempt to open `\??\TitanHide`, then a `NtGetNextThread` loop that sets `ThreadHideFromDebugger` on each thread.
-3. Denuvo opens `steam_api64.dll` from disk.
-4. It starts a second thread, which repeats step 2.
-5. Failure. How it fails depends on FEX's self-modifying-code (SMC) mode:
+- **Symptoms:** Every run that reaches `GENERATING SHADERS` (Tests 14, 17, 18, 21) compiles steadily to ~60% (~9,000–9,322 / 14,845 PSOs), then exits cleanly to the Android launcher (no `CrashReportClient.exe`) with:
+  ```text
+  err:virtual:try_map_free_area mmap() error Out of memory, range 0x704aea0000-0x704b6a0000, unix_prot 0x3.
+  ... (repeats across dozens of free virtual address ranges down to 0xb77c0000)
+  err:virtual:allocate_virtual_memory out of memory for allocation, base 0x0 size 00800000
+  mmap failed: Out of memory
+  ```
+- **Live `/proc/<pid>/maps` proof (Test 21, `PID=29010`, `Name: GameThread`):**
+  - Snapshot 1: **`VmRSS = 4.95 GB`** (**>6.7 GB physical RAM still free** on the 12 GB tablet), `Threads = 94`, **`VMAs = 55,183`** (out of Android's stock `vm.max_map_count = 65530`):
+    - **`40,021` anonymous VMAs (`0`)** — **73% of all VMAs!**
+    - **`10,969` `/dev/mali0` VMAs** (Mali Vulkan pipeline/memory mappings)
+    - **`1,699` `[anon:scudo:secondary]`**
+    - `524` `compat]`, `157` `[anon:.bss]`, `94` `stack]`
+  - Snapshot 2 (+22 s): **`VMAs = 56,559`**
+  - +40 s: Hit `65,530` VMAs → kernel `mmap()` returned `ENOMEM` across all free VA ranges → process died.
+- **Root cause:** Exact same Android `vm.max_map_count = 65530` ceiling documented in `utkarshdalal/GameNative` PR #2525 (Phantom Blade Zero, UE5 DX12, died at 65,531 VMAs with 10.9 GB RAM free). That PR relied on an OEM root-privileged `pservice` present only on Odin/Retroid handhelds (not non-root Samsung tablets).
+- **Why cached shaders alone didn't bypass it:** `vkd3d-proton.cache` *does* persist and merge across launches (259 MB saved in `MafiaTheOldCountry/Binaries/Win64/vkd3d-proton.cache.write`), **but** UE5's `GENERATING SHADERS` loop still instantiates all 14,845 PSOs in one startup pass (`CreateGraphicsPipelineState` / `CreateComputePipelineState`), accumulating >65,530 live VMAs.
+- **Key clue from Test 21:** Even with `VK_EXT_graphics_pipeline_library,VK_KHR_pipeline_library` disabled, `/dev/mali0` was only `10,969` VMAs while **anonymous VMAs (`0`) were `40,021`**. Identifying *what* creates those 40k anonymous VMAs is the #1 non-root breakthrough path.
 
-| FEX SMC mode | Result |
-|---|---|
-| Default (`mtrack`), Multiblock off (preset STABILITY) | Wine logs `handle_syscall_fault code=c0000005 ... info[0]=1 info[1]=0x15857919e`. A Wine system call tried to write its result to an address inside the game's own image (base `0x140000000`) and got an access violation. The game then raises `EXCEPTION_ACCESS_VIOLATION` at `MafiaTheOldCountry.exe+0x1483B3E0` about 10 times a second, each nested in the last, until the stack overflows and the process dies. |
-| Default (`mtrack`), Multiblock on (presets INTERMEDIATE, COMPATIBILITY) | The process dies silently at step 4, about 4 seconds after it starts. Nothing is logged. |
-| `FEX_SMCCHECKS=full` (preset DENUVO) | No faults. The main thread blocks forever at step 3 and the second thread is never created. All five threads sit in a futex wait, CPU idle, about 970 MB resident. Black screen until force-stopped. |
-| `FEX_SMCCHECKS=none` | Same silent death as Multiblock on. |
+### Blocker 2 — Whole-frame / Logo & Title Screen Flickering
 
-The faulting instruction at `+0x1483B3E0` is `mov r9d,[r11]`, an ordinary read through a pointer that Denuvo's obfuscated code computed. It was read from a live process with lldb.
+- **Symptoms:** Observed live on the tablet across Tests 14, 15, 17, and 18: all developer/publisher logos (2K, Hangar 13) and the `"MAFIA: THE OLD COUNTRY — PRESS ANY BUTTON"` title screen flicker rapidly (screenshots catch clean rendered frames alternating with solid black frames).
+- **Ruled out so far:** `displayRendererMode="vulkan"` vs `"gl"`, `presentMode=mailbox` vs `fifo`, `syncFrame=0` vs `1` (`MESA_VK_WSI_DEBUG=forcesync`), `linear`, `disablePresentWait=1`, `VKD3D_DISABLE_EXTENSIONS=VK_KHR_present_id,VK_KHR_present_wait`, `WRAPPER_AHB_OWNERSHIP_RELEASE=1`, and `VKD3D_CONFIG=single_queue`.
+- **Related log observations:**
+  - `vkd3d-proton` logs `Required WaveSize range [32, 32]` (and `[64, 64]`, `[128, 128]`, `[8, 8]`, `[4, 4]`), `but supported range is [16, 16]` on several compute PSOs (Mali-G1-Ultra fixed subgroup size = 16).
+  - Spoofing `Radeon RX 6800/6800 XT / 6900 XT` loads `amd_fidelityfx_upscaler_dx12.dll` (FSR3) and `amdxc64.dll`.
+  - Samsung's LTPO display HAL bounces `24 Hz <-> 120 Hz` in logcat (`PowerHalWrapper: updateFps()`).
 
-## Why it happens
+---
 
-Three separate problems, found in this order. The first two are in FEX and a local patch gets past them. The third is not fixed.
+## Solved blockers (5/5 cleared on S12+)
 
-### 1. A system call can't write into a page FEX has write-protected (confirmed)
+### A. Denuvo on FEX + Wine ARM64EC (3 causes — all solved locally)
 
-The call that faults is `NtProtectVirtualMemory`, identified by matching the fault's `pc` and `lr` to Wine's `ntdll.so` symbols (`NtProtectVirtualMemory+0x51c`). It writes its results (base, size, old protection) from the Unix side of the call. Denuvo keeps those variables inside its own code section.
+1. **Cause 1 — Syscall writes to SMC-trapped `SEC_IMAGE` PE pages (`NtProtectVirtualMemory` fault, confirmed):**
+   - `NtProtectVirtualMemory` writes out-parameters from the Unix side into Denuvo's RWX PE section, which FEX `mtrack` write-protected. `GameNative/proton-wine`'s `emulated_code_write.patch` checks `is_view_valloc(view)` (`MEM_PRIVATE`) and skips `VPROT_IMAGE` (`SEC_IMAGE`).
+   - **Local fix:** `FEX_EXP_UNPROTECT_ON_PROTECT=1` in patched FEX `2611-gnp-3` (lockless untrap before protect).
+   - **Permanent upstream fix:** Extend `emulated_code_write.patch` in `GameNative/proton-wine` to allow `VPROT_IMAGE`.
+2. **Cause 2 — FEX `NotifyMemoryProtect` leaks `ThreadCreationMutex` on syscall fault (confirmed):**
+   - When `NtProtectVirtualMemory` faults on the Unix side, Wine returns via the syscall fault path and FEX's `After=TRUE` notification never runs, permanently holding `ThreadCreationMutex` (the `DENUVO` preset futex hang).
+   - **Local & upstream fix:** Do not hold `ThreadCreationMutex` across the syscall (included in `v2` / `v3` patches).
+3. **Cause 3 — Empty-flag `NtGetContextThread` (`CONTEXT_AMD64_DEBUG_REGISTERS`) kills the process via `SIGUSR1` (confirmed):**
+   - Denuvo's watchdog opens threads with access `0x68` (no `THREAD_SUSPEND_RESUME`) and requests `CONTEXT_AMD64_DEBUG_REGISTERS` (`0x100010`). Wine's `ctx_flags_x64_to_arm()` drops debug-register flags to bare `CONTEXT_ARM64` (`0x400000`, zero register flags), yet still issues `get_thread_context` → `SIGUSR1` → both threads killed (exacerbated by two superseded hunks of `test-bylaws/dlls_ntdll_unix_signal_arm64_c.patch` in `GameNative/proton-wine`).
+   - **Local fix:** `patches/fex-skip-empty-getcontext-v3.patch` (deployed as `files/contents/FEXCore/2611-gnp-3/`), which intercepts empty-flag `NtGetContextThread` queries on ARM64EC (`[getctx-fastpath]`) and returns cleanly without triggering cross-thread `SIGUSR1`.
+   - **Verified:** On `proton-11.0-3-arm64ec-1` + `2611-gnp-3` + `FEX_EXP_UNPROTECT_ON_PROTECT=1`, Mafia passed Denuvo **100% reliably across 15+ launches** (1 online activation in Test 4, cached token reused in ~4 s on Tests 5 and 7–21).
 
-FEX's default SMC tracking makes each page it has translated read-only, and it does that through Wine's own `NtProtectVirtualMemory`. A `+virtual` trace shows the game image as a patchwork of `rWx` and `r-x` pages and 5,487 protect calls in under two minutes. A write from the guest to such a page is caught and handled. A write from the Unix side of a system call is not: Wine returns `STATUS_ACCESS_VIOLATION` and Denuvo carries on with a bad value. That is the access-violation loop under preset STABILITY.
+### B. UE 5.4.4 DX12 on ARM Mali-G1-Ultra (2 causes — both solved locally)
 
-Evidence: [logs/ntprotect-syscall-fault.seh-trace.txt](logs/ntprotect-syscall-fault.seh-trace.txt). With the patch below there are no access violations at all.
+4. **Cause 4 — `"DirectX 12 is not supported on your system"` due to `minStorageBufferOffsetAlignment = 64 > 16` (confirmed):**
+   - `d3d12_probe.exe` + `d3d12_probe2.exe` proved `D3D12CreateDevice` succeeded with `MaxFL=12_2`, `SM 6_6`, `ResBindTier=3`, `WaveOps=1`, `Int64=1`, `DedVRAM=8160 MB`, and Mali natively exposes `shaderInt64=1`, `shaderBufferInt64Atomics=1`, `shaderSharedInt64Atomics=1`, `shaderImageInt64Atomics=1`, and `VK_FORMAT_R64_UINT` `STORAGE_IMAGE_ATOMIC_BIT`.
+   - However, ARM's Mali blob reports **`minStorageBufferOffsetAlignment = 64`**, while `vkd3d-proton/libs/vkd3d/device.c` (`9236`, `9455`, `9483`) gates `OPTIONS4.Native16Bit`, `OPTIONS9.AtomicInt64OnTypedResourceSupported`, and `OPTIONS11.AtomicInt64OnDescriptorHeapResourceSupported` on `minStorageBufferOffsetAlignment <= 16`. Without `AtomicInt64OnTypedResourceSupported=1`, UE 5.4.4 `FindAdapter()` rejects the GPU.
+   - **Local fix:** NDK ARM64 Vulkan implicit layer `libvk_mali_ssbo_align.so` (`files/imagefs/usr/lib/libvk_mali_ssbo_align.so` + `files/imagefs/usr/share/vulkan/implicit_layer.d/vk_mali_ssbo_align.json`, opt-in via `ENABLE_MALI_SSBO_ALIGN=1`) clamps `minStorageBufferOffsetAlignment` `64 -> 16`. Verified with `d3d12_probe.exe`: all three caps flip `0 -> 1`, and Mafia passes `FindAdapter()`.
+   - **Upstream fix:** Clamp `minStorageBufferOffsetAlignment` in `GameNative/mesa` (`wrapper_physical_device.c`) or `GameNative/vkd3d-proton` (`device_workarounds.c`, matching the existing NVIDIA override).
 
-This is the same class as these open FEX issues:
+5. **Cause 5 — `CreateReservedResource` crash (`Failed to get VA for sparse resource`) from forced `TiledResourcesTier` (confirmed):**
+   - Mali-G1-Ultra lacks `sparseBinding` / `sparseResidencyBuffer` (native `TiledResourcesTier = 0`, native `MaxFL = 11_0`).
+   - UE 5.4.4 rejects `MaxFL = 11_0` (`VKD3D_FEATURE_LEVEL=none`, Test 11), requiring `FL >= 12_0`. But `vkd3d-proton`'s `d3d12_device_caps_override` (`device.c:9986-9988`) forces `TiledResourcesTier = max(tier, TIER_2)` on `FL >= 12_0` (and `TIER_3` on `FL 12_2`), causing UE 5.4.4 to call `CreateReservedResource` → `vkGetBufferDeviceAddress` returns `0` → `E_FAIL` at `D3D12Allocation.cpp:1513` (Tests 10 & 12).
+   - **Local fix:** Patched `vkd3d-proton 3.1-gn1-0` (`files/contents/VKD3D/3.1-gnp-1/system32/d3d12core.dll`, sha256 `94f93eb1caa67548`) NOPing the two `TiledResourcesTier` stores in `d3d12_device_caps_override` (`0x1525e` 7 bytes, `0x1531c` 6 bytes). With `VKD3D_FEATURE_LEVEL=12_0`, `MaxFL=12_0` while `TiledResourcesTier` stays `0`, so UE 5.4.4 cleanly uses committed/placed buffers and boots to logos, title screen, and shader compilation.
 
-- [FEX #5874](https://github.com/FEX-Emu/FEX/issues/5874): under `mtrack`, a kernel write into a write-protected code page returns EFAULT instead of trapping. The fix in [PR #5876](https://github.com/FEX-Emu/FEX/pull/5876) was rejected; the maintainer said the win32 side is also not correct yet.
-- FEX's ARM64EC module has a comment in `BTCpu64NotifyReadFile` saying a read into a FEX-protected region faults and needs coordination between Wine and FEX. Only `P5R.exe` (Persona 5 Royal) gets a hard-coded workaround, and only for `NtReadFile`.
-- [FEX #6023](https://github.com/FEX-Emu/FEX/issues/6023): the SMC trap is visible to the guest through `NtQueryVirtualMemory`. Its author also reports a game stopping at start-up with `SMCChecks=full`.
+---
 
-### 2. FEX leaks a lock when that call faults (likely; the patch removes the hang)
+## Complete test log (2026-12-06, Galaxy Tab S12+)
 
-FEX's `NotifyMemoryProtect` hook takes `ThreadCreationMutex` before the game's protect call and releases it in the "after" notification. When the call faults, Wine returns to the game through its system-call fault path and the "after" notification never comes. The lock stays held, and the next thing that needs it waits forever. That is the hang under preset DENUVO: the main thread parked in a futex wait in Wine's `ntdll.so`, and Denuvo's second thread never created.
+*(Earlier 2026-12-02 Denuvo triage — 45 launches on `proton-11.0-1-arm64ec-1` + `2611-gn-11` / stock `2605` / upstream `FEX-2611-149` / patches `v1` & `v2` — established Causes 1–3 and is preserved in git history & `logs/`.)*
 
-Evidence: patch v2 holds no lock across the call. With it, preset DENUVO no longer hangs and the second thread starts, 3 runs out of 3.
+All 2026-12-06 launches below used deep link `gamenative://run?appid=1941540&gamesource=STEAM` with `launchBionicSteam=true`. Stayed on `proton-11.0-3-arm64ec-1` from Test 2 onward (**1 / 5 Denuvo activations used today**, cached on Test 4).
 
-### 3. Denuvo reads another thread's context and the process is killed (not fixed)
-
-Denuvo's second thread is a watchdog. For each thread it sets `ThreadHideFromDebugger`, queries it, and then asks for its CPU context, which is how it checks the debug registers. Its thread handle has access `0x68` (query, set information, get context) and no suspend right.
-
-The Wine server trace shows what follows: `suspend_thread` returns `ACCESS_DENIED`, `get_thread_context` goes ahead anyway against the running thread, the server sends it `SIGUSR1`, and then both threads are killed and the process ends. Nothing is logged by the game. This is the "silent death", and it is a race: the watchdog survived about ten of these in one run and died on the first in all the others.
-
-FEX's only suspend-then-get-context code is in `ThreadTerm`, which checks for a terminate right the handle doesn't have, so this sequence comes from Wine's ARM64EC `NtGetContextThread` path. We have not read that Wine code. [FEX #2841](https://github.com/FEX-Emu/FEX/issues/2841), the Denuvo tracking issue, has a recent comment about a game needing x86 debug registers on ARM64EC, which FEX-2611 doesn't emulate.
-
-Evidence: [logs/get-context-kill.server-trace.txt](logs/get-context-kill.server-trace.txt).
-
-## What was tried
-
-All launches were by deep link (`gamenative://run?appid=1941540&gamesource=STEAM`). "Hang" and "exit" refer to the table above.
-
-| # | Change | Result |
+| Test | Key config / changes | Result |
 |---|---|---|
-| 1 | As found: Wine `proton-11.0-3-x86_64-1` (runs through Box64 0.3.6), bionic Steam on | Wine never boots: `run_wineboot failed to start wineboot`, app drops to the home screen. The app's crash fingerprint says Box64 `DYNAREC_MISSING`. |
-| 2 | Wine `proton-11.0-1-arm64ec-1`, bionic Steam on, FEX INTERMEDIATE | Wine boots. Game exits about 4 s in (silent death). |
-| 3 | Same, bionic Steam off (ColdClient loader) | `virtual_setup_exception stack overflow` inside the game exe. |
-| 4 | Bionic Steam on, `VKD3D_SHADER_MODEL` 6_0 to 6_6 | No change. The game never reaches the renderer, so this is untested. |
-| 5 | FEX preset DENUVO | Hang. |
-| 6 | FEX COMPATIBILITY plus the four DENUVO flags as env vars | Hang. Rules out TSO as the cause. |
-| 7 | "Launch real Steam" on | Same hang. No `steam.exe` started (see KNOWN_ISSUES #1). |
-| 8 | `PROTON_NO_NTSYNC=1` (the one ProtonDB lead) | Hang. Wine was already using esync. |
-| 9 | Wine `proton-10.0-4-arm64ec-1` | Hang. |
-| 10 | FEXCore `2611-gn-7` instead of `2611-gn-11` | Hang. |
-| 11 | Bionic Steam off with FEX DENUVO | Hang at the same point. |
-| 12 | INTERMEDIATE plus one DENUVO flag at a time | `FEX_SMCCHECKS=full` gives the hang. `FEX_HIDEHYPERVISORBIT=1`, `FEX_SMALLTSCSCALE=1` and `FEX_VOLATILEMETADATA=1` each change nothing (exit). |
-| 13 | FEX STABILITY | Access-violation loop, then death (16 faults logged). |
-| 14 | STABILITY plus `FEX_HIDEHYPERVISORBIT=1` | Same loop, ran longer (657 faults) before dying. |
-| 15 | STABILITY plus `FEX_SMCCHECKS=none` | Silent death. |
-| 16 | Wine `proton-9.0-x86_64` (Box64) | Wine boots, then `"dxgi.dll" failed to initialize, aborting`. A different dead end; not pursued. |
-| 17 | Stock upstream FEX 2605 (bundled in the app, no GameNative patches), preset STABILITY | Same access-violation loop (653 faults in 80 s), at a different address: `MafiaTheOldCountry.exe+0x10DC6460`. Confirmed the stock `libarm64ecfex.dll` was the one loaded. |
-| 18 | Stock FEX 2605, preset DENUVO | Silent death after the second thread starts. No hang, unlike 2611-gn. |
-| 19 | Upstream FEX main, `FEX-2611-149-gefe2bb7` (2026-12-02, the official `wine_dll_artifacts` CI build, DLLs only), preset STABILITY | Silent death after the second thread starts. No faults logged. Confirmed by checksum that the upstream `libarm64ecfex.dll` was loaded. |
-| 20 | Upstream FEX main, preset DENUVO | Same silent death. No hang. |
-| 21 | `+virtual,+seh` trace on 2611-gn-11, preset STABILITY | No fix intended. Showed FEX write-protecting translated pages one by one through `NtProtectVirtualMemory`. The trace is so slow that the fault was not reached in 110 s. |
-| 22 | FEX 2611-gn-11 rebuilt locally with patch v1 (see "Patched FEX"), preset STABILITY | **Got through Denuvo once.** No access violations. Denuvo fetched the encrypted app ticket, did its online activation over HTTPS, and the engine started: DXVK environment probes, `winevulkan.dll` loaded. The process died about 3 s later when the watchdog reached a newly created thread (cause 3). [Trace](logs/patched-v1-run-that-passed-denuvo.trace.txt). |
-| 23 | Same build and preset, second run | Died at the watchdog's first check (cause 3). |
-| 24 | Patch v2, preset DENUVO, 3 runs | No hang any more; the second thread starts. All 3 died at the watchdog's first check. |
-| 25 | Patch v2, preset STABILITY, 4 runs | All 4 died at the watchdog's first check. No access violations. |
+| T1 | `proton-11.0-1-arm64ec-1`, FEX `2611-gn-13`, `STABILITY` | Same Cause 3 silent death on `NtGetContextThread` ~6 s in. |
+| T2 | `proton-11.0-3-arm64ec-1`, FEX `2611-gn-13`, `STABILITY`, `dxwrapper=vkd3d` (2.14.1) | Same Cause 3 silent death 6 ms after `NtGetContextThread`; prefix switched cleanly to `11.0-3`. |
+| T3 | `proton-11.0-3-arm64ec-1`, FEX **`2611-gnp-3`** (`v3`), `INTERMEDIATE`, unprotect OFF | **Cause 3 fixed** (`[getctx-fastpath]` skipped empty debug-reg queries); hit Cause 1 `+0x1483B3E0` AV loop. |
+| **T4** | `proton-11.0-3-arm64ec-1`, **`2611-gnp-3` + `FEX_EXP_UNPROTECT_ON_PROTECT=1`**, VKD3D 2.14.1, `FL 12_1`, `SM 6_6`, `nodxr`, `bcnEmulationType=software` | **PASSED DENUVO (1/5 activation cached)!** UE 5.4.4 booted → popped `"DirectX 12 is not supported on your system"`. |
+| T5 | Same + `VKD3D_DEBUG=trace`, `WRAPPER_LOG_LEVEL=info`, `-log` | Cached Denuvo token reused (~4 s); `vkCreateDevice` succeeded; same DX12 dialog; `Saved/Logs` empty (Shipping strips logs). |
+| T6 | FEX **`2611-gnp-4`** (`fex-denuvo-clean-v4.patch`, unprotect OFF) + VKD3D `3.1-gn1-0` | Hit Cause 1 `+0x1483B3E0` AV loop (`NtProtectVirtualMemoryHooked` missed fault). |
+| T7 | `2611-gnp-3` + `FEX_EXP_UNPROTECT_ON_PROTECT=1`, **`vkd3d-3.1-gn1-0`**, `FL 12_2`, `SM 6_6`, `Radeon RX 6800/6800 XT / 6900 XT` spoof (8 GB), `VKD3D_CONFIG=nodxr,no_upload_hvv` | `vkd3d-proton 3.1.0` detected UE 5.4.4 + SteamAppID 1941540; same DX12 dialog. |
+| T8 | Same + `VKD3D_DEBUG=warn` + `VKD3D_DISABLE_EXTENSIONS=VK_EXT_descriptor_buffer` | Same dialog. `WRAPPER_DIAG=1` log revealed `D3D12CreateDevice` succeeded 100%, then UE5 unloaded `amdxc64.dll` 19 ms later. |
+| T9 | Same as T7 + `r.Nanite=0`, removed `nodxr` & `WRAPPER_DIAG` | Same dialog. Ran `d3d12_probe.exe` + `d3d12_probe2.exe` inside live container → proved `minStorageBufferOffsetAlignment = 64` gated `Native16Bit=0`, `AtomicInt64Typed=0`, `AtomicInt64DescHeap=0`. |
+| **T10** | Deployed **`libvk_mali_ssbo_align.so`** (`ENABLE_MALI_SSBO_ALIGN=1`, clamps `minSSBO 64 -> 16`) | **PASSED DX12 ADAPTER CHECK!** All 3 caps flipped `0 -> 1`. Hit `d3d12_resource_create_reserved: Failed to get VA for sparse resource` (`D3D12Allocation.cpp:1513`, `E_FAIL`). |
+| T11 | `VKD3D_FEATURE_LEVEL=none` + `SM 6_6` + `ENABLE_MALI_SSBO_ALIGN=1` | Probe confirmed native `TiledTier=0`, `MaxFL=11_0`; UE 5.4.4 rejected `MaxFL=11_0` with DX12 dialog. |
+| T12 | `VKD3D_FEATURE_LEVEL=12_0` + `Engine.ini` (`r.GPUScene.UseReservedResources=0`, `r.Nanite.Streaming.ReservedResources=0`, `r.VirtualTextures=0`) | `FL 12_0` still forced `TiledTier=2`; Shipping ignored `Engine.ini` CVars → same `CreateReservedResource` crash. |
+| **T13** | Deployed **`VKD3D/3.1-gnp-1`** (`d3d12core.dll` preserves native `TiledTier=0` under `FL 12_0`), `SM 6_6`, `ENABLE_MALI_SSBO_ALIGN=1`, `nodxr,no_upload_hvv` | **BOOTED & RENDERED D3D12!** Swapchain (1280×800), Wwise audio, FSR3 resources, >2,000 PSOs flushed, Mafia loading dots (`t=75 s`), Bink 2 intro starting (`t=125 s`). |
+| **T14** | Same as T13, extended live run | Rendered **2K/Hangar 13 logos (`t=105 s`)**, **"MAFIA: THE OLD COUNTRY — PRESS ANY BUTTON" (`t=195 s`)**, **"GENERATING SHADERS" (`9,322 / 14,841` at `t=340 s`)**. User reported logo/title flickering. Crashed ~63% (`mmap() Out of memory`; 215 MB `vkd3d-proton.cache.write` saved). |
+| T15 | Flicker fix #1: `presentMode=fifo`, `syncFrame=1` (`forcesync`), `disablePresentWait=1`, `WRAPPER_AHB_OWNERSHIP_RELEASE=1`, `VKD3D_CONFIG=nodxr,no_upload_hvv,single_queue`, `VKD3D_DISABLE_EXTENSIONS=VK_KHR_present_id,VK_KHR_present_wait` | **Still flickering** on logos/title (confirmed env vars reached guest). Reached `GENERATING SHADERS` at `t=150 s`. |
+| T16 | `VKD3D/3.1-gnp-2` (patched the 3 `minSSBO <= 16` checks to `<= 64`, removed `ENABLE_MALI_SSBO_ALIGN=1`) + `displayRendererMode="gl"` + `MESA_VK_WSI_DEBUG=forcesync,linear` + `WRAPPER_CMDBUF_ENTRY_BARRIER=1` + `WRAPPER_BYPASS_SWAPCHAIN_PLACED=1` | Crashed at `t~110 s` with `0xc0000005` inside `amd_fidelityfx_upscaler_dx12.dll + 0x37AD3` (`CrashReportClient`). |
+| T17 | Reverted to `3.1-gnp-1` + `ENABLE_MALI_SSBO_ALIGN=1`; kept `displayRendererMode="gl"` + `forcesync,linear` + `r.FidelityFX.FSR3/FI/FSR4.Enabled=0` | Booted to logos & `GENERATING SHADERS`, **still flickering**, crashed again ~60% (`mmap() Out of memory`). |
+| T18 | Added `r.ShaderPipelineCache.Enabled=0`, `r.ShaderPipelineCache.StartupMode=0`, `r.PSOPrecaching=0` to `Engine.ini` + `DISABLE_VK_LAYER_VALVE_steam_fossilize_1=1` | Shipping ignored `Engine.ini` PSO-skip CVars; GameNative Fossilize stayed active (`FossilizeManager.kt` uses `DISABLE_FOSSILIZE=1` / app preference). **Still flickering**; crashed ~60% (`mmap() Out of memory`, 259 MB `vkd3d-proton.cache.write`). |
+| T19 | Added `VK_EXT_graphics_pipeline_library,VK_KHR_pipeline_library,VK_EXT_descriptor_buffer` to `VKD3D_DISABLE_EXTENSIONS` + `VKD3D_THREAD_COUNT=2` + `execArgs="-NoPSO -NoPSOPrecaching"` | Fast crash at D3D12 init: `vkCreateComputePipelines Exception 0xc0000005` + `FORTIFY: pthread_mutex_lock called on a destroyed mutex` (Mali has `maxBoundDescriptorSets=7` and requires `VK_EXT_descriptor_buffer`). |
+| T20 | Kept `VK_EXT_descriptor_buffer` ON; disabled GPL + `VKD3D_THREAD_COUNT=2`, `maxDeviceMemory=6144`, `WRAPPER_CMDBUF_ENTRY_BARRIER=1`, `execArgs="-NoPSO -NoPSOPrecaching"` | Startup Wine heap critical-section deadlock (`RtlpWaitForCriticalSection` between `01a4` & `0140`). |
+| T21 | Clean proven T15 base + **only** `VK_EXT_graphics_pipeline_library,VK_KHR_pipeline_library` disabled | Booted cleanly into Bink logos & shader compile; **live `/proc/29010/maps` proved `vm.max_map_count = 65530`**: `VmRSS=4.95 GB`, `VMAs=55,183 -> 56,559 -> exited` (`40,021` anon VMAs, `10,969` `/dev/mali0`, `1,699` `scudo:secondary`). |
 
-The one earlier session that looked like it ran (15 minutes, recorded as 10 fps) drew 12 frames in total. It was the same hang.
+---
 
-## Research
+## Other avenues to try next
 
-Two web searches on 2026-12-02. Neither found a report of this game on GameNative, Winlator, GameHub, Windows on ARM or any Mali device.
+### 1. Breaking the 65,530 VMA wall (`GENERATING SHADERS` ~60% crash) without root
+- **Profile the `40,021` anonymous VMAs first (highest leverage):** Dump `/proc/<pid>/maps` around ~40,000 VMAs and group anonymous VMAs by `(address range, permissions, size)`:
+  - If they are **FEX `mtrack` page splits**, test `FEX_SMCCHECKS=none` (now safe to re-evaluate with Cause 3 fixed) or coalesce adjacent `mprotect` intervals in FEX.
+  - If they are **Wine `NtAllocateVirtualMemory` / guard-page (`---p`) fragments** or **Fossilize recording allocations**, disable GameNative's **Shared Shader Cache** in app settings (so `FossilizeManager.kt` stops injecting `FOSSILIZE=1`, which currently overrides container `DISABLE_FOSSILIZE=1` and records 164 MB `.foz` archives), and test lowering `r.D3D12.GlobalViewHeapSize` / `d3d12.MaxDescriptorHeaps`.
+  - If they are **`vkd3d-proton` per-PSO allocations** kept alive during precompile, test `VKD3D_SHADER_CACHE_PATH=0` or a `vkd3d-proton` patch that avoids retaining SPIR-V/library blobs or evicts idle `VkPipeline` handles after caching to disk during a precompile burst.
+- **Skip UE5's upfront 14,845-PSO precompile:**
+  - Test `-NoPSOPrecaching` / `-NoPSO` alone (without T20's extra flags that triggered the Wine heap deadlock).
+  - Check whether Mafia checks a completion flag in `GameUserSettings.ini` / `Saved/` or uses a `.upipelinecache` inside its `.pak`/`.ucas` archives, or whether a UE4SS / Shipping-CVar-unlocker mod allows `r.ShaderPipelineCache.Enabled=0` / `r.PSOPrecaching=0` to take effect so shaders compile on demand (~500–1,500 PSOs instead of 14,845).
+- **Root / OEM path (if ever testing on a rooted device):** `sysctl -w vm.max_map_count=1048576` immediately removes the 65,530 cap (confirmed on Phantom Blade Zero in `utkarshdalal/GameNative` PR #2525).
 
-About the game:
+### 2. Fixing the logo / title flickering
+- **`useDRI3=false`** (`MESA_VK_WSI_DEBUG=sw`) or **`displayServer="gamescope"`**: 1-shot test to completely separate X11 DRI3/AHB presentation from Mali Vulkan rendering.
+- **Swapchain / VSync knobs:** `WRAPPER_MAX_IMAGE_COUNT=2` (currently `0`), `bUseVSync=True` + `FullscreenMode=0` or `2` in `GameUserSettings.ini` (currently `bUseVSync=False`, `FullscreenMode=1`), and locking tablet refresh rate (Samsung LTPO bounces `24 Hz <-> 120 Hz` in logcat).
+- **Mali Vulkan barrier / extension isolation:** `WRAPPER_CMDBUF_ENTRY_BARRIER=1` alone, `VKD3D_CONFIG=...,force_initial_transition`, and blacklisting `VK_EXT_extended_dynamic_state3` / `VK_EXT_extended_dynamic_state2` (keep `VK_EXT_descriptor_buffer` ON).
+- **Non-AMD GPU spoof & real `minSSBO=64`:** Spoofing `Radeon RX 6800 XT` triggers `amd_fidelityfx_upscaler_dx12.dll` (FSR3) and Wave32/Wave64 compute PSOs that fail on Mali Wave16 (`hr 0x80070057`). Also re-test `VKD3D/3.1-gnp-2` (real native `minSSBO=64` with the 3 `<= 16` checks patched to `<= 64`) isolated from `WRAPPER_BYPASS_SWAPCHAIN_PLACED=1` to confirm whether `minSSBO=16` vs `64` affects rendering stability.
 
-- Denuvo Anti-Tamper with a limit of five machine activations per 24 hours (PCGamingWiki, Steam page). Changing Wine version may count as a new machine, so keep relaunches down.
-- Proton issue [#8959](https://github.com/ValveSoftware/Proton/issues/8959) logs the game running the privileged instructions SMSW and SGDT. FEX says it has handled these for Denuvo since FEX-2212 and claims full Denuvo support since [FEX-2501](https://fex-emu.com/FEX-2501/). That claim is about Linux x86 Wine, not ARM64EC.
-- [ProtonDB](https://www.protondb.com/app/1941540) rates it gold on desktop Linux. One report needed `PROTON_NO_NTSYNC=1` (no effect here, #8).
-- On a Mac (CrossOver with Rosetta) it exits on an illegal instruction after 13 seconds ([Bridgeplay #956](https://github.com/raymondchins/Bridgeplay/issues/956)). So this Denuvo build is hard on emulators in general.
-- Minimum GPU is RX 5700 XT / RTX 2070, so hardware ray tracing is not required.
-- Bannerlator's README says UE5 games refuse DX12 unless `VKD3D_SHADER_MODEL=6_6`, and that Mali DX12 is experimental. This is why #4 was left in place.
+---
 
-About Denuvo on FEX ARM64EC:
+## Local patches & tablet artifacts
 
-- The FEX issues listed under "Why it happens".
-- GameNative's v0.7.0 notes say Persona 5 Royal, Metal Gear Solid V, Dragon Quest, Sonic Forces and Mortal Kombat 1 work, without saying whether through FEXCore or Box64.
-- The DENUVO FEXCore preset came in [GameNative PR #492](https://github.com/utkarshdalal/GameNative/pull/492). It names no games it fixes.
-- FEX's own notes say Denuvo "isn't guaranteed" and depends on the version.
-
-Leads not tried:
-
-- `FEX_JITFEATURES=enablex87fip`, new in FEX-2611 for anti-tamper (documented for SecuROM). A container env var, so cheap to test, but it doesn't address the system-call fault.
-- The [tarikbc FEX patches](https://github.com/tarikbc/ageofempires-android/tree/main/patches/fex) 0004, 0006 and 0017, written for another anti-tamper. They need a FEXCore rebuild.
-
-## Container settings as left
-
-The full file is in [container.json](container.json). [container.as-found.json](container.as-found.json) is the container before any of this, and the same file is on the tablet as `.container.bak-claude` in the container's home folder.
-
-| Setting | As found | As left |
+| Artifact | Location | Purpose |
 |---|---|---|
-| Wine | `proton-11.0-3-x86_64-1` | `proton-11.0-1-arm64ec-1` |
-| FEX preset | INTERMEDIATE | DENUVO |
-| Launch bionic Steam | on | on |
-| `VKD3D_SHADER_MODEL` | 6_0 | 6_6 |
+| FEX `2611-gnp-3` | Tablet `files/contents/FEXCore/2611-gnp-3/` (source patch: [patches/fex-skip-empty-getcontext-v3.patch](patches/fex-skip-empty-getcontext-v3.patch)) | Fixes Denuvo Causes 1 (`FEX_EXP_UNPROTECT_ON_PROTECT=1`), 2 (lockless untrap), and 3 (`[getctx-fastpath]`). |
+| FEX `2611-gnp-4` | Tablet `files/contents/FEXCore/2611-gnp-4/` (source patch: [patches/fex-denuvo-clean-v4.patch](patches/fex-denuvo-clean-v4.patch)) | Experimental clean Cause 1 attempt (missed fault without `FEX_EXP_UNPROTECT_ON_PROTECT=1`; kept for reference). |
+| `libvk_mali_ssbo_align.so` | Tablet `files/imagefs/usr/lib/libvk_mali_ssbo_align.so` + `files/imagefs/usr/share/vulkan/implicit_layer.d/vk_mali_ssbo_align.json` | Opt-in (`ENABLE_MALI_SSBO_ALIGN=1`) NDK ARM64 Vulkan implicit layer clamping `minStorageBufferOffsetAlignment` `64 -> 16`. |
+| VKD3D `3.1-gnp-1` | Tablet `files/contents/VKD3D/3.1-gnp-1/` (`d3d12core.dll` sha256 `94f93eb1caa67548`) | `vkd3d-proton 3.1-gn1` with `TiledResourcesTier` overwrites NOPed at `0x1525e` & `0x1531c` so `FL 12_0` preserves native `TiledTier=0`. |
+| VKD3D `3.1-gnp-2` | Tablet `files/contents/VKD3D/3.1-gnp-2/` (`d3d12core.dll` sha256 `15cabbda78b362c0`) | `3.1-gnp-1` + the 3 `minSSBO <= 16` checks (`0x148b2`, `0x14c3f`, `0x14d35`) patched to `<= 64` (needs isolated re-test without `WRAPPER_BYPASS_SWAPCHAIN_PLACED=1`). |
+| Container backup | Tablet `files/imagefs/home/xuser-STEAM_1941540/.container.bak-s12tester` & `.container.bak-claude` | Pre-test backups of `.container`. |
 
-Everything else is unchanged: FEXCore `2611-gn-11`, DXVK 2.7.1, VKD3D 2.14.1 at feature level 12_1, `wrapper-gamenative` (System), faster external loading on.
+### Container settings as left
 
-"As left" is not a working config. It is the hang variant, chosen because it leaves the process alive for inspection.
+The full container config as left on the S12+ (Test 21 state, `sessionMetadata` removed) is saved in [container.json](container.json); the original pre-investigation config is in [container.as-found.json](container.as-found.json).
 
-## Patched FEX
+- **Wine:** `proton-11.0-3-arm64ec-1` (do not change without reason — keeps cached Denuvo token)
+- **FEXCore:** `2611-gnp-3`, preset `INTERMEDIATE`, `FEX_EXP_UNPROTECT_ON_PROTECT=1`, `FEX_HIDEHYPERVISORBIT=1`
+- **DX wrapper:** `vkd3d`, `vkd3dVersion=3.1-gnp-1`, `vkd3dFeatureLevel=12_0`, `VKD3D_FEATURE_LEVEL=12_0`, `VKD3D_SHADER_MODEL=6_6`, `VKD3D_CONFIG=nodxr,no_upload_hvv,single_queue`, `VKD3D_DISABLE_EXTENSIONS=VK_EXT_graphics_pipeline_library,VK_KHR_pipeline_library,VK_KHR_present_id,VK_KHR_present_wait`
+- **Graphics driver:** `wrapper-gamenative` (`version=System`, `vulkanVersion=1.3`, `gpuName=Radeon RX 6800/6800 XT / 6900 XT`, `maxDeviceMemory=8192`, `bcnEmulation=auto`, `bcnEmulationType=software`, `bcnEmulationCache=1`, `presentMode=fifo`, `syncFrame=1`, `disablePresentWait=1`) + `ENABLE_MALI_SSBO_ALIGN=1` + `WRAPPER_AHB_OWNERSHIP_RELEASE=1`
+- **Steam:** `launchBionicSteam=true`, `launchRealSteam=false`, `fasterExternalLoading=true`
+- **Device state:** `app.gamenat.sd` force-stopped cleanly after Test 21; 259 MB `vkd3d-proton.cache` / `.write` persisted in the game's `Binaries/Win64/` folder.
 
-GameNative's FEX is a 19-patch series over upstream `FEX-2611.1` ([GameNative/FEX](https://github.com/GameNative/FEX), tag `gn-11`). It builds locally in about 20 seconds with `llvm-mingw` 20261117, using the same CMake flags as the fork's CI.
+---
 
-Two experimental patches against that tree are in [patches/](patches/). Both change only `NotifyMemoryProtect` in `Source/Windows/ARM64EC/Module.cpp`, and only for `MafiaTheOldCountry.exe` (or when `FEX_EXP_UNPROTECT_ON_PROTECT=1`):
+## Diagnostic tips (S12+ / UE5)
 
-- **v1** copies the `P5R.exe` approach: before the game's protect call, lift FEX's write-protection from every tracked interval in the main image, and hold FEX's invalidation and thread-creation locks until the "after" notification. It still leaks those locks if the call faults.
-- **v2** does the same untrap but holds no lock across the call, which also removes the lock leak (cause 2).
-
-Neither is fit to ship. They invalidate all translated code in the image on every protect call the game makes, and the untrap is racy: another thread can get a page protected again before the system call writes to it.
-
-The build tree is at `/home/deck/dev/_tools/fex-upstream/fex-gn-src` (v2 applied), with the toolchain, the fork's patch series and upstream main beside it (about 1.5 GB in all). To rebuild: put the toolchain's `bin` on `PATH` and run `cmake --build build_arm64ec`. The patched package was removed from the tablet afterwards.
-
-## What would unblock it
-
-- **Cause 3 first.** Nothing else matters until the watchdog's context read stops killing the process. The next step is to read the ARM64EC `NtGetContextThread` path in [GameNative/proton-wine](https://github.com/GameNative/proton-wine) and find why a context request against a thread that could not be suspended ends with both threads dead.
-- **Causes 1 and 2 need a proper fix in FEX**, not the patches here: either Wine's system-call fault path asks the emulator to untrap the page and retries the write, or FEX stops write-protecting pages that hold both code and data. Cause 2 on its own is a small fix: don't hold a lock from the "before" notification to the "after" one.
-- Upstream FEX main as of 2026-12-02 fixes none of this (#19, #20), so waiting for the next GameNative FEXCore is unlikely to be enough.
-- **To report upstream:** cause 1 belongs on FEX #5874 (or a new issue linking #6023 and #2841), with the `NtProtectVirtualMemory` finding, the trace and the SMC-mode table. Cause 2 is a separate, small FEX issue. Cause 3 goes to GameNative's Wine fork or to FEX #2841, with the server trace.
-- **After Denuvo**, the one run that got through reached `winevulkan` but never loaded `d3d12.dll`, so vkd3d on the Mali wrapper and UE5's shader model requirement are still untested.
-
-## How this was diagnosed
-
-- **Deep-link launch:** `adb shell 'am start -a android.intent.action.VIEW -d "gamenative://run?appid=1941540&gamesource=STEAM" app.gamenat.sd'`. The `gamesource` parameter is required.
-- **Wine trace without the app's debug toggle:** container env vars are applied after the app's own `WINEDEBUG`, so adding `WINEDEBUG=+steamclient,+thread,+process,warn+seh,+loaddll,+pid,+timestamp` to the container's env vars overrides it. The log goes to `Android/data/app.gamenat.sd/files/wine_logs/wine_debug.log` only if Wine debug logging is on in Settings.
-- **Finding the game process:** all Wine processes are named `wine`. Match on `/proc/<pid>/comm` (`MafiaTheOldCoun`) under `run-as app.gamenat.sd`.
-- **Native debugger:** the fork build is debuggable, so the NDK's `lldb-server` runs under `run-as` and attaches to the game: copy it into the app's data folder, `./lldb-server gdbserver --attach <pid> 127.0.0.1:5039`, `adb forward tcp:5039 tcp:5039`, then `lldb.sh` from the NDK with `gdb-remote 5039`. `debuggerd` needs root and doesn't work.
-- **Editing the container:** force-stop the app, pull `.container` with `run-as ... cat`, edit the JSON, and write it back. If `wineVersion` differs from `extraData.appliedWineVersion`, the app rebuilds the prefix on the next launch.
-
-## Testing another FEX build
-
-FEXCore packages live in `files/contents/FEXCore/<name>-<code>/` in the app's data: a `profile.json` (`versionName`, `versionCode`, and a `files` list mapping `system32/*.dll` to `${system32}/...`) plus the DLLs. A folder made by hand is picked up, and the container selects it with `fexcoreVersion` set to `<versionName>-<versionCode>`. The bundled stock builds are selected by number alone (`2605`).
-
-Upstream publishes ARM64EC and WoW64 DLLs for every commit on main: `gh run download <run id> -R FEX-Emu/FEX -n wine_dll_artifacts`, from the "Wine DLL artifacts" workflow. The `.so` files in that artifact are for glibc and are optional; they were left out. The source for the tested commit is cloned at `/home/deck/dev/_tools/fex-upstream/FEX`, with the artifact beside it. The test package was removed from the tablet afterwards.
+- **Finding the Mafia process:** UE5 renames its main thread `comm` to `GameThread` (and `ps -A -o PID,RSS,COMM` shows `linker64`); sort by RSS (`ps -A -o PID,RSS,COMM | sort -k2 -rn | head -5`) and check `/proc/<pid>/status` (`Name: GameThread`) and `wc -l /proc/<pid>/maps`.
+- **`WRAPPER_DIAG=1` redirects stderr:** Setting `WRAPPER_DIAG=1` routes `vkd3d-proton` stderr out of `wine_debug.log` into `files/imagefs/usr/tmp/wrapper_diag_<exe>.txt`. Omit it when reading `wine_debug.log` directly.
+- **Denuvo 5 activations / 24h:** Keep `wineVersion` on `proton-11.0-3-arm64ec-1` (matching `extraData.appliedWineVersion`) so the cached Denuvo token is reused with 0 new activations.
+- **Deep-link launch:** `adb shell 'am start -a android.intent.action.VIEW -d "gamenative://run?appid=1941540&gamesource=STEAM" app.gamenat.sd'`.

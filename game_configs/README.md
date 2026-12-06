@@ -14,7 +14,7 @@ Times are from tapping Play to the title or main menu (warm app, not the first l
 | [Citizen Sleeper 2](citizen-sleeper-2/README.md) | working-card | about 25 s | about 50 s | none |
 | [Crying Suns](crying-suns/README.md) | working-card (input not hand-checked) | about 20 s | 30-40 s | none; one internal launch hung |
 | [DAVE THE DIVER](dave-the-diver/README.md) | working-card | not timed | about 100 s | bionic Steam on, real Steam off, FEX preset INTERMEDIATE, faster external loading on, Proton 11.0-2 (9), DXVK async-1.10.3 |
-| [Mafia: The Old Country](mafia-the-old-country/README.md) | broken | never booted | never booted | fails in Denuvo startup under FEX, before D3D12 loads; 25 configs and FEX builds tried, three causes identified (see its README) |
+| [Mafia: The Old Country](mafia-the-old-country/README.md) | in-testing | not tested | title ~195 s (crashes at ~60% shader compile) | Denuvo (3 causes) & UE 5.4.4 Mali DX12 (2 causes) cleared locally (`proton-11.0-3-arm64ec-1`, FEX `2611-gnp-3`, `libvk_mali_ssbo_align.so`, VKD3D `3.1-gnp-1`); blocked by Android `vm.max_map_count = 65530` + logo/title flickering (see its README & [#14](https://github.com/iannitram/GameNative/issues/14)) |
 | [Neva](neva/README.md) | in-testing | not tested | 60-90 s | none; about 1 launch in 7 is a black screen (KNOWN_ISSUES #12) |
 | [OXENFREE II: Lost Signals](oxenfree-2/README.md) | working-card | not tested | under 100 s | none in the container; one line in the game's `boot.config` (KNOWN_ISSUES #15) |
 
