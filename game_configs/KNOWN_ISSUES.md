@@ -18,10 +18,14 @@ Each entry has: the symptoms as they appear, the engines and components involved
 | [10](#10-no-gamepad-or-on-screen-controller-input) | No controller input | Fixed in the fork build (EVSHIM_BASE_PATH) |
 | [11](#11-slow-or-hanging-boot-from-androiddata-on-the-card) | Slow boot from `Android/data` on the card | Install under the card's top-level `GameNative/` |
 | [12](#12-intermittent-black-screen-after-the-publisher-logo) | Intermittent black screen after the logo | Relaunch |
-| [13](#13-denuvo-game-dies-or-hangs-before-any-window-fex-arm64ec) | Denuvo game dies or hangs before any window | None yet |
-| [14](#14-x86_64-proton-builds-dont-boot) | x86_64 Proton builds don't boot | Use an arm64ec Proton build |
+| [13](#13-denuvo-game-dies-or-hangs-before-any-window-fex-arm64ec) | Denuvo game dies or hangs before any window | Patched FEX `2611-gnp-3` + `FEX_EXP_UNPROTECT_ON_PROTECT=1` + `proton-11.0-3-arm64ec-1` (temporary workaround; upstream Wine/FEX fixes tracked in #14) |
+| [14](#14-x86_64-proton-builds-dont-boot) | x86_64 Proton builds don't boot | Use an arm64ec Proton build (Box64 0.3.6 CRT bug; fixed in Box64 0.4.4) |
 | [15](#15-unity-game-stuck-on-a-black-screen-at-a-video-nv12-textures-on-mali) | Unity game black at a video (splash, cutscene) | `video-allow-hw-acceleration=0` in the game's `boot.config` |
 | [16](#16-no-base-prefix-after-switching-back-to-the-bundled-proton-9) | Won't launch after switching back to Proton 9 | Re-create the `opt/proton-9.0-arm64ec` link |
+| [17](#17-ue-54-dx12-directx-12-is-not-supported-on-mali-minstoragebufferoffsetalignment-64) | UE 5.4+ "DirectX 12 is not supported" on Mali | Clamp `minStorageBufferOffsetAlignment <= 16` via Vulkan layer (`libvk_mali_ssbo_align.so`) + `VKD3D_SHADER_MODEL=6_6` + `vkd3d-proton 3.1` |
+| [18](#18-ue-54-createreservedresource-crash-on-mali-failed-to-get-va-for-sparse-resource) | UE 5.4+ `CreateReservedResource` crash on Mali | Patched `vkd3d-proton` (`3.1-gnp-1`) preserving native `TiledResourcesTier=0` under `VKD3D_FEATURE_LEVEL=12_0` |
+| [19](#19-ue5-shader-precompile-crashes-at-60-with-mmap-out-of-memory-vmmax_map_count-65530) | UE5 shader precompile crashes ~60% (`mmap() Out of memory`) | Unsolved on non-root Android (`vm.max_map_count = 65530` exhausted; see #14) |
+| [20](#20-whole-frame-logo-and-title-flickering-in-ue5-dx12-on-mali) | Logo / title flickering in UE5 DX12 on Mali | Unsolved (ruled out gl/vulkan compositor, fifo/forcesync/linear, single_queue, present_wait, AHB release; see #14) |
 
 ---
 
@@ -207,14 +211,14 @@ Each entry has: the symptoms as they appear, the engines and components involved
 - With FEX preset DENUVO (`FEX_SMCCHECKS=full`): the process stays alive with every thread in a futex wait and no CPU use.
 - With FEX presets INTERMEDIATE or COMPATIBILITY: the process dies silently about 4 s in.
 
-**Engines / components:** Denuvo Anti-Tamper. FEXCore `2611-gn-7` to `2611-gn-11` stock upstream FEX 2605 and upstream main at `FEX-2611-149` (2026-12-02), Proton 10 and 11 arm64ec. Independent of Steam mode (bionic or ColdClient), ntsync, TSO and the other FEX DENUVO flags.
+**Engines / components:** Denuvo Anti-Tamper. FEXCore `2611-gn-7` to `2611-gn-13`, stock upstream FEX 2605, and upstream main at `FEX-2611-149` (2026-12-02), Proton 10 and 11 arm64ec. Independent of Steam mode (bionic or ColdClient), ntsync, TSO and the other FEX DENUVO flags.
 
-**Why it happens:** three separate causes; details and evidence are in Mafia: The Old Country's README.
-1. (confirmed) `NtProtectVirtualMemory` writes its results from the Unix side of the call into Denuvo's own code section. FEX's default SMC tracking has made that page read-only, so the write fails and the call returns an access violation. Same class as the open FEX issues [#5874](https://github.com/FEX-Emu/FEX/issues/5874) and [#6023](https://github.com/FEX-Emu/FEX/issues/6023); upstream only works around it for Persona 5 Royal and `NtReadFile`.
-2. (likely) When that call faults, FEX's `NotifyMemoryProtect` never gets its "after" notification and keeps `ThreadCreationMutex` locked. This is the hang.
-3. (not fixed) Denuvo's watchdog thread asks for another thread's CPU context with a handle that has no suspend right. Wine goes ahead against the running thread and the process is killed. This is the silent death, and it is a race.
+**Why it happens:** three separate causes; details and evidence are in Mafia: The Old Country's README and [issue #14](https://github.com/iannitram/GameNative/issues/14).
+1. (confirmed) `NtProtectVirtualMemory` writes its results from the Unix side of the call into Denuvo's own `SEC_IMAGE` code section. FEX's default SMC tracking (`mtrack`) has made that page read-only, so the write fails and the call returns an access violation. `GameNative/proton-wine`'s `emulated_code_write.patch` only handles `is_view_valloc` (`MEM_PRIVATE`), skipping `VPROT_IMAGE`. Same class as [FEX #5874](https://github.com/FEX-Emu/FEX/issues/5874) and [FEX #6023](https://github.com/FEX-Emu/FEX/issues/6023).
+2. (confirmed) When that call faults, FEX's `NotifyMemoryProtect` never gets its "after" notification and keeps `ThreadCreationMutex` locked. This is the hang under preset DENUVO.
+3. (confirmed) Denuvo's watchdog thread asks for another thread's `CONTEXT_AMD64_DEBUG_REGISTERS` (`0x100010`) with a handle that has no suspend right (`0x68`). Wine's `ctx_flags_x64_to_arm()` drops the debug-register flags to bare `CONTEXT_ARM64` (`0x400000`, zero register flags), yet still triggers a cross-thread `get_thread_context` → `SIGUSR1` → both threads killed (compounded by two superseded hunks in `GameNative/proton-wine`'s `test-bylaws/dlls_ntdll_unix_signal_arm64_c.patch`).
 
-**Fix:** none yet. A locally patched FEX removes causes 1 and 2 and got one run through Denuvo; cause 3 still kills the rest. Upstream FEX main (2026-12-02) fixes none of them.
+**Fix (verified 2026-12-06):** Solved locally on S12+ with **`proton-11.0-3-arm64ec-1`** + locally patched FEXCore **`2611-gnp-3`** (`patches/fex-skip-empty-getcontext-v3.patch`, which adds a fast-path for empty-flag `NtGetContextThread` plus the v2 lockless untrap) + **`FEX_EXP_UNPROTECT_ON_PROTECT=1`** + FEX preset `INTERMEDIATE`. Mafia: The Old Country now reliably passes Denuvo (reusing its cached activation token in ~4 s across 15+ launches). Permanent upstream fixes belong in `GameNative/proton-wine` (Causes 1 & 3) and `FEX-Emu/FEX` (Cause 2); see [issue #14](https://github.com/iannitram/GameNative/issues/14).
 
 **Seen in:** Mafia: The Old Country.
 
@@ -224,11 +228,11 @@ Each entry has: the symptoms as they appear, the engines and components involved
 - `proton-11.0-3-x86_64-1`: the app drops to the home screen. Wine log: `run_wineboot failed to start wineboot`, `Application could not be started`. The run record's crash fingerprint says Box64 `DYNAREC_MISSING`.
 - `proton-9.0-x86_64`: Wine boots, then `"dxgi.dll" failed to initialize, aborting`.
 
-**Engines / components:** x86_64 Wine builds, which run through Box64 0.3.6 whatever the container's emulator setting says.
+**Engines / components:** x86_64 Wine builds running through Box64 0.3.6 (the container's saved `box64Version`).
 
-**Why we think it happens (unknown).** Not investigated.
+**Why we think it happens (confirmed for `proton-11.0-3-x86_64-1`):** Box64 0.3.6 aborts on `mov rax, gs:[eax]` (`65 67 48 8B 00`) in mingw-w64 CRT startup before `main()`, killing `wineboot` immediately (`utkarshdalal/GameNative` PR #2178). The `DYNAREC_MISSING` crash fingerprint is a false positive: `BionicProgramLauncherComponent.java` sets `BOX64_DYNAREC_MISSING=1` whenever Box64 debug logs are enabled, and `CrashFingerprint.kt` matches that string in the log.
 
-**Fix:** set the container's Wine version to an arm64ec build.
+**Fix:** set the container's Wine version to an arm64ec build, or upgrade Box64 to `0.4.4` (`box64-0.4.4.wcp`, which fixes the mingw CRT instruction).
 
 **Seen in:** Mafia: The Old Country.
 
@@ -267,6 +271,65 @@ adb shell "run-as app.gamenat.sd ln -s /data/user/0/app.gamenat.sd/files/imagefs
 ```
 
 **Seen in:** OXENFREE II: Lost Signals.
+
+## 17. UE 5.4+ DX12 "DirectX 12 is not supported" on Mali (`minStorageBufferOffsetAlignment = 64`)
+
+**Symptoms**
+- After passing DRM/startup, UE 5.4+ pops a Windows message box: `"DirectX 12 is not supported on your system. Try running without the -dx12 or -d3d12 command line argument."`
+- `vkd3d-proton` logs show `D3D12CreateDevice` **succeeding** (with `SM 6_6`, `FL 12_2`, `amdxc64.dll` loaded), then UE5 destroys the probe device ~20 ms later and shows the dialog.
+- Probing `ID3D12Device::CheckFeatureSupport` shows `OPTIONS4.Native16Bit=0`, `OPTIONS9.AtomicInt64OnTypedResourceSupported=0`, and `OPTIONS11.AtomicInt64OnDescriptorHeapResourceSupported=0`, even though `Mali-G1-Ultra` natively reports `shaderInt64=1`, `shaderBufferInt64Atomics=1`, `shaderSharedInt64Atomics=1`, `shaderImageInt64Atomics=1`, and `VK_FORMAT_R64_UINT` `STORAGE_IMAGE_ATOMIC_BIT`.
+
+**Engines / components:** Unreal Engine 5.4+ SM6-only DX12 games; `vkd3d-proton` (tested on `2.14.1` and `3.1-gn1-0`); ARM Mali proprietary Vulkan driver (`r54p1`) via `wrapper-gamenative`.
+
+**Why we think it happens (confirmed):** All three D3D12 caps in `vkd3d-proton/libs/vkd3d/device.c` (`9236`, `9455`, `9483`) require `limits.minStorageBufferOffsetAlignment <= 16`. ARM's Mali blob reports `minStorageBufferOffsetAlignment = 64` (even though Mali hardware/panvk supports 4-byte SSBO alignment). Without `AtomicInt64OnTypedResourceSupported=1`, UE 5.4 `FD3D12DynamicRHIModule::FindAdapter()` rejects the adapter as non-SM6-capable.
+
+**Fix (verified):** Clamp `minStorageBufferOffsetAlignment` to `16` via an NDK ARM64 Vulkan implicit layer (`libvk_mali_ssbo_align.so`, enabled by `ENABLE_MALI_SSBO_ALIGN=1`) alongside `dxwrapper="vkd3d"`, `vkd3d-proton 3.1`, `VKD3D_SHADER_MODEL=6_6`, and GPU spoof (`Radeon RX 6800/6800 XT / 6900 XT`, 8 GB VRAM). All three caps immediately flip to `1` and UE 5.4.4 passes `FindAdapter()`. Upstream fix belongs in `GameNative/mesa` (`wrapper_physical_device.c`) or `GameNative/vkd3d-proton` (`device_workarounds.c`, mirroring the existing NVIDIA override).
+
+*(Also watch for two container config gotchas: `dxwrapper` must be `"vkd3d"` not `"dxvk"` for DX12 games, and `DXVKHelper.java:73` reads `vkd3dFeatureLevel` rather than `vkd3dLevel`. On Mali, use `bcnEmulationType=software` + `bcnEmulationCache=1` because `libbcn_layer.so` doesn't hook `vkCmdCopyBufferToImage2`.)*
+
+**Seen in:** Mafia: The Old Country. Tracked in [issue #14](https://github.com/iannitram/GameNative/issues/14).
+
+## 18. UE 5.4+ `CreateReservedResource` crash on Mali ("Failed to get VA for sparse resource")
+
+**Symptoms**
+- Immediately after passing UE 5.4's DX12 adapter check, the game crashes with `CrashReportClient.exe` and `LowLevelFatalError [D3D12Util.cpp:1057] Adapter->CreateReservedResource(...) failed at D3D12Allocation.cpp:1513 with error E_FAIL`.
+- Wine log shows `err:vkd3d-proton:d3d12_resource_create_reserved: Failed to get VA for sparse resource.`
+
+**Engines / components:** Unreal Engine 5.4+ DX12; `vkd3d-proton 3.1-gn1-0`; ARM Mali-G1-Ultra (lacks `sparseBinding` / `sparseResidencyBuffer`, native `TiledResourcesTier = 0`).
+
+**Why we think it happens (confirmed):** UE 5.4 requires `MaxSupportedFeatureLevel >= 12_0` (rejecting native `MaxFL=11_0` when `VKD3D_FEATURE_LEVEL=none`). However, `vkd3d-proton`'s `d3d12_device_caps_override` (`device.c:9986-9988`) automatically promotes `TiledResourcesTier` to `TIER_2` on `FL >= 12_0` (and `TIER_3` on `FL 12_2`). That causes UE 5.4 to set `GRHIGlobals.ReservedResources.Supported = true` and call `CreateReservedResource`, which fails when `vkGetBufferDeviceAddress()` returns `0` on a sparse buffer. Shipping builds ignore `Engine.ini` CVars (`r.GPUScene.UseReservedResources=0`, `r.Nanite.Streaming.ReservedResources=0`).
+
+**Fix (verified):** Locally patched `vkd3d-proton 3.1-gn1` (`files/contents/VKD3D/3.1-gnp-1/system32/d3d12core.dll`, NOPing the two `TiledResourcesTier` stores at file offsets `0x1525e` and `0x1531c`) so `VKD3D_FEATURE_LEVEL=12_0` reports `MaxFL=12_0` while preserving Mali's native `TiledResourcesTier=0`. UE 5.4 then falls back cleanly to committed/placed buffers and boots to logos, title screen, and shader compilation.
+
+**Seen in:** Mafia: The Old Country. Tracked in [issue #14](https://github.com/iannitram/GameNative/issues/14).
+
+## 19. UE5 shader precompile crashes at ~60% with `mmap() Out of memory` (`vm.max_map_count = 65530`)
+
+**Symptoms**
+- During UE5's startup `"GENERATING SHADERS"` screen (`14,845` PSOs in Mafia), the game compiles steadily up to ~60% (~9,000–9,322 PSOs), then exits cleanly back to the launcher without `CrashReportClient.exe`.
+- Wine log ends with dozens of `err:virtual:try_map_free_area mmap() error Out of memory` across free virtual address ranges, `err:virtual:allocate_virtual_memory out of memory for allocation`, and `mmap failed: Out of memory`.
+- Live `/proc/<pid>/maps` during shader compile (Mafia Test 21, `PID=29010`) shows **`VmRSS = 4.95 GB`** (>6.7 GB RAM still free on the 12 GB tablet), **`VMAs = 55,183 -> 56,559`** climbing until hitting Android's stock **`vm.max_map_count = 65530`**. Breakdown at 55,183 VMAs: **`40,021` anonymous VMAs**, `10,969` `/dev/mali0`, `1,699` `[anon:scudo:secondary]`.
+
+**Engines / components:** Unreal Engine 5 DX12 (`vkd3d-proton` + FEX ARM64EC + Mali Vulkan) on non-root Android (`vm.max_map_count = 65530`). Same class as `utkarshdalal/GameNative` PR #2525 (Phantom Blade Zero).
+
+**Why we think it happens (confirmed):** Kernel VMA exhaustion (`65,530` cap), **not** physical RAM exhaustion. Even with `vkd3d-proton.cache` saved/merged across runs (259 MB on disk) and `VK_EXT_graphics_pipeline_library,VK_KHR_pipeline_library` disabled, UE5 instantiates all 14,845 PSOs in one startup pass and accumulates >65,530 VMAs (~73% anonymous VMAs, ~20% `/dev/mali0`).
+
+**Fix:** None yet on non-root Android. Disabling `VK_EXT_graphics_pipeline_library,VK_KHR_pipeline_library` was not enough on its own (still hit 65,530 VMAs), and Mafia's Shipping build ignores `r.ShaderPipelineCache.Enabled=0` / `r.PSOPrecaching=0` in `Engine.ini`. Next avenue: profile the exact `(region, perm, size)` of the `40,021` anonymous VMAs at ~40k VMAs to eliminate them in userspace (FEX `mtrack` splits vs Wine guard pages vs `vkd3d-proton` / Fossilize per-PSO allocations), disable GameNative's Fossilize recording in app settings, or test `-NoPSOPrecaching` isolated from T20's heap deadlock. See Mafia README and [issue #14](https://github.com/iannitram/GameNative/issues/14).
+
+**Seen in:** Mafia: The Old Country.
+
+## 20. Whole-frame logo and title flickering in UE5 DX12 on Mali
+
+**Symptoms**
+- 2D publisher/developer logos (2K, Hangar 13) and the `"MAFIA: THE OLD COUNTRY — PRESS ANY BUTTON"` title screen flicker rapidly on screen (screenshots catch alternating clean rendered frames and solid black frames).
+
+**Engines / components:** Unreal Engine 5.4.4 DX12; `vkd3d-proton 3.1-gnp-1`; `wrapper-gamenative` on Mali-G1-Ultra (`r54p1`); GameNative X11 display server (`vulkan` and `gl` renderer modes both affected).
+
+**Why we think it happens (unknown):** Already ruled out in Tests 14–18: `displayRendererMode="vulkan"` vs `"gl"`, `presentMode=mailbox` vs `fifo`, `syncFrame=0` vs `1` (`MESA_VK_WSI_DEBUG=forcesync`), `linear`, `disablePresentWait=1`, `VKD3D_DISABLE_EXTENSIONS=VK_KHR_present_id,VK_KHR_present_wait`, `WRAPPER_AHB_OWNERSHIP_RELEASE=1`, and `VKD3D_CONFIG=single_queue`. Note `d3d12_device_validate_shader_meta` also logs WaveSize `[32,32]`/`[64,64]` compute PSO failures on Mali's fixed Wave16, and Samsung LTPO refresh rate bounces `24 Hz <-> 120 Hz` in logcat.
+
+**Fix:** None yet. Next isolation steps: `useDRI3=false` (`MESA_VK_WSI_DEBUG=sw`) or `displayServer="gamescope"` (to rule out X11 DRI3/AHB presentation completely), `WRAPPER_MAX_IMAGE_COUNT=2`, `bUseVSync=True` in `GameUserSettings.ini`, `WRAPPER_CMDBUF_ENTRY_BARRIER=1` + `force_initial_transition`, non-AMD GPU spoof (to avoid FSR3/Wave32 compute paths), and isolating `VKD3D/3.1-gnp-2` (real native `minSSBO=64`). See [issue #14](https://github.com/iannitram/GameNative/issues/14).
+
+**Seen in:** Mafia: The Old Country.
 
 ---
 
