@@ -1721,6 +1721,13 @@ object PrefManager {
             setPref(EXTERNAL_STORAGE_PATH, "")
         }
 
+    private val USE_DIRECT_SD_PATH = booleanPreferencesKey("use_direct_sd_path")
+    var useDirectSdPath: Boolean
+        get() = getPref(USE_DIRECT_SD_PATH, true)
+        set(value) {
+            setPref(USE_DIRECT_SD_PATH, value)
+        }
+
     private val FETCH_STEAMGRIDDB_IMAGES = booleanPreferencesKey("fetch_steamgriddb_images")
     var fetchSteamGridDBImages: Boolean
         get() = getPref(FETCH_STEAMGRIDDB_IMAGES, true)
@@ -2023,6 +2030,13 @@ object PrefManager {
     var fexCodeMapIndirectAccepted: Boolean
         get() = getPref(FEX_CODE_MAP_INDIRECT_ACCEPTED, false)
         set(value) { setPref(FEX_CODE_MAP_INDIRECT_ACCEPTED, value) }
+
+    // The extension record kinds the code map server answered an upload with, as a mask (bit kind - 1):
+    // FEX writes those kinds the app also reads (FexCodeMaps). 0 until a server lists any.
+    private val FEX_CODE_MAP_EXTENSIONS = intPreferencesKey("fex_code_map_extensions")
+    var fexCodeMapExtensions: Int
+        get() = getPref(FEX_CODE_MAP_EXTENSIONS, 0)
+        set(value) { setPref(FEX_CODE_MAP_EXTENSIONS, value) }
 
     // FEX code caches: compile the recorded maps into caches on the device and load them (FexCodeCaches).
     // Needs the maps, so it is off whenever the upload is.

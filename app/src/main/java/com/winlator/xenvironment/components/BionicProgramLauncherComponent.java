@@ -27,6 +27,7 @@ import app.gamenative.utils.FexCodeMaps;
 import app.gamenative.utils.LsfgQuickMenuHelper;
 import app.gamenative.shadercache.FossilizeManager;
 import app.gamenative.utils.LsfgVkManager;
+import app.gamenative.utils.RawStoragePath;
 import com.winlator.box86_64.Box86_64Preset;
 import com.winlator.box86_64.Box86_64PresetManager;
 import com.winlator.container.Container;
@@ -71,6 +72,7 @@ import app.gamenative.BuildConfig;
 import app.gamenative.PluviaApp;
 import app.gamenative.events.AndroidEvent;
 import app.gamenative.service.SteamService;
+import timber.log.Timber;
 
 public class BionicProgramLauncherComponent extends GuestProgramLauncherComponent {
     private String guestExecutable;
@@ -127,6 +129,12 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         }
         return ffpGameDir != null && ffpGameDir.startsWith("/storage/")
                 && !ffpGameDir.startsWith("/storage/emulated/");
+    }
+
+    /** The working directory on the raw SD card mount when that is proven safe, else the same directory. */
+    private static File rawWorkingDir(File dir) {
+        String raw = RawStoragePath.rawPathFor(dir.getPath());
+        return raw.equals(dir.getPath()) ? dir : new File(raw);
     }
 
     static boolean isColorOs17() {
@@ -272,12 +280,13 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         // Get the number of enabled players directly from ControllerManager.
         for (int i = 0; i < MAX_PLAYERS; i++) {
             String memPath;
+            String imagefsTmp = environment.getContext().getFilesDir().getPath() + "/imagefs/tmp";
             if (i == 0) {
                 // Player 1 uses the original, non-numbered path that is known to work.
-                memPath = "/data/data/app.gamenative/files/imagefs/tmp/gamepad.mem";
+                memPath = imagefsTmp + "/gamepad.mem";
             } else {
                 // Players 2, 3, 4 use a 1-based index.
-                memPath = "/data/data/app.gamenative/files/imagefs/tmp/gamepad" + i + ".mem";
+                memPath = imagefsTmp + "/gamepad" + i + ".mem";
             }
 
             File memFile = new File(memPath);
@@ -313,6 +322,8 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
 
         // Use the ControllerManager's dynamic count for the environment variable
         envVars.put("EVSHIM_MAX_PLAYERS", String.valueOf(MAX_PLAYERS));
+        // evshim falls back to /data/data/app.gamenative/files, which is wrong for any other application id.
+        envVars.put("EVSHIM_BASE_PATH", context.getFilesDir().getPath());
         if (true) {
             envVars.put("EVSHIM_SHM_ID", 1);
         }
@@ -387,24 +398,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         envVars.put("WINE_GST_NO_GL", "1");
         envVars.put("SteamGameId", "0");
 
-        String primaryDNS = "8.8.4.4";
-        ConnectivityManager connectivityManager = (ConnectivityManager) context.getSystemService(Service.CONNECTIVITY_SERVICE);
-        if (connectivityManager.getActiveNetwork() != null) {
-            ArrayList<InetAddress> dnsServers = new ArrayList<>(connectivityManager.getLinkProperties(connectivityManager.getActiveNetwork()).getDnsServers());
-
-            // Check if the dnsServers list is not empty before getting an item
-            if (!dnsServers.isEmpty()) {
-                InetAddress selectedDNS = dnsServers.get(0);
-                for (InetAddress dnsServer : dnsServers) {
-                    if (dnsServer instanceof Inet4Address) {
-                        selectedDNS = dnsServer;
-                        break;
-                    }
-                }
-                primaryDNS = selectedDNS.getHostAddress();
-            }
-        }
-        envVars.put("ANDROID_RESOLV_DNS", primaryDNS);
+        envVars.put("ANDROID_RESOLV_DNS", primaryDns(context));
         envVars.put("WINE_NEW_NDIS", "1");
 
         String ld_preload = "";
@@ -479,10 +473,16 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         fexConfig.remove("FEX_ENABLECODECACHINGWIP");
         envVars.remove("FEX_CODEMAPINDIRECTBRANCHES");
         fexConfig.remove("FEX_CODEMAPINDIRECTBRANCHES");
+        envVars.remove("FEX_CODEMAPEXTENSIONS");
+        fexConfig.remove("FEX_CODEMAPEXTENSIONS");
         if (FexCodeMaps.captureEnabled(context, contentsManager, container)) {
             (fexContainerConfig ? fexConfig : envVars).put("FEX_ENABLECODECACHINGWIP", "1");
             if (FexCodeMaps.indirectBranchesEnabled()) {
                 (fexContainerConfig ? fexConfig : envVars).put("FEX_CODEMAPINDIRECTBRANCHES", "1");
+            }
+            int extensions = FexCodeMaps.extensionsEnabled();
+            if (extensions != 0) {
+                (fexContainerConfig ? fexConfig : envVars).put("FEX_CODEMAPEXTENSIONS", String.valueOf(extensions));
             }
         }
 
@@ -539,6 +539,11 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
             applyGamescopeEnv(context, envVars, rootDir);
         }
 
+        if (LinuxFexHybrid.isEnabled(container) && !applyLinuxFexHybrid(context, imageFs, envVars)) {
+            if (terminationCallback != null) terminationCallback.call(1);
+            return -1;
+        }
+
         Log.d("BionicProgramLauncherComponent", "env vars are " + EnvVarRedaction.redact(envVars));
 
         String emulator = container.getEmulator();
@@ -562,7 +567,8 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
             FileUtils.chmod(box64File, 0755);
         }
 
-        return ProcessHelper.exec(command, envVars.toStringArray(), workingDir != null ? workingDir : rootDir, (status) -> {
+        File execDir = workingDir != null ? rawWorkingDir(workingDir) : rootDir;
+        return ProcessHelper.exec(command, envVars.toStringArray(), execDir, (status) -> {
             synchronized (lock) {
                 pid = -1;
             }
@@ -572,6 +578,56 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
                     terminationCallback.call(status);
             }
         });
+    }
+
+    private static String primaryDns(Context context) {
+        String primaryDNS = "8.8.4.4";
+        ConnectivityManager connectivityManager = (ConnectivityManager) context.getSystemService(Service.CONNECTIVITY_SERVICE);
+        if (connectivityManager.getActiveNetwork() != null) {
+            ArrayList<InetAddress> dnsServers = new ArrayList<>(connectivityManager.getLinkProperties(connectivityManager.getActiveNetwork()).getDnsServers());
+
+            // Check if the dnsServers list is not empty before getting an item
+            if (!dnsServers.isEmpty()) {
+                InetAddress selectedDNS = dnsServers.get(0);
+                for (InetAddress dnsServer : dnsServers) {
+                    if (dnsServer instanceof Inet4Address) {
+                        selectedDNS = dnsServer;
+                        break;
+                    }
+                }
+                primaryDNS = selectedDNS.getHostAddress();
+            }
+        }
+        return primaryDNS;
+    }
+
+    /**
+     * Adds the hybrid routing variables (see {@link LinuxFexHybrid}) to this launch's environment and
+     * starts FEXServer for the x86-64 side. Returns false when a piece is missing; the launch
+     * dependency checks the same pieces first and stops the launch with a message.
+     */
+    private boolean applyLinuxFexHybrid(Context context, ImageFs imageFs, EnvVars envVars) {
+        File protonDir = new File(imageFs.getWinePath());
+        LinuxFexHybrid.Layout layout = LinuxFexHybrid.layout(context.getFilesDir(), new File(context.getApplicationInfo().nativeLibraryDir), LinuxFexHybrid.wineCommit(protonDir));
+        List<String> missing = LinuxFexHybrid.missing(layout, protonDir, envVars.has(ContainerOverlay.ENV_UPPER));
+        if (!wineInfo.isArm64EC()) missing.add(wineInfo.identifier() + " (not an arm64ec Wine)");
+        if (!missing.isEmpty()) {
+            Log.e("BionicProgramLauncherComponent", "Linux FEX hybrid launch: missing " + missing);
+            return false;
+        }
+        LinuxFexHybrid.prepare(layout, primaryDns(context));
+
+        String x11Socket = LinuxFexHybrid.sessionX11Socket(envVars, imageFs.getRootDir().getPath());
+        List<String> skipped = new ArrayList<>();
+        EnvVars fexServerEnv = LinuxFexHybrid.applyLaunch(container, envVars, layout, context.getFilesDir(), protonDir, x11Socket, imageFs.wineprefix, skipped);
+        if (!skipped.isEmpty()) Log.w("BionicProgramLauncherComponent", "Linux FEX hybrid: not passed (';' in a value): " + skipped);
+        if (envVars.get("WINE_HYBRID_X64_EXES").isEmpty()) Log.w("BionicProgramLauncherComponent", "Linux FEX hybrid: no game directory, no process is selected");
+        Log.i("BionicProgramLauncherComponent", "Linux FEX hybrid: PROTON_EAC_RUNTIME=" + envVars.get("PROTON_EAC_RUNTIME")
+                + " PROTON_BATTLEYE_RUNTIME=" + envVars.get("PROTON_BATTLEYE_RUNTIME"));
+        Log.i("BionicProgramLauncherComponent", "Linux FEX hybrid: x86-64 for " + envVars.get("WINE_HYBRID_X64_EXES") + " via " + envVars.get("WINE_HYBRID_X64_LOADER"));
+
+        ProcessHelper.exec(layout.fexServer.getPath() + " -f -p 30", fexServerEnv.toStringArray(), layout.root, null);
+        return true;
     }
 
     // Gamescope payload paths: everything is payload-relative (build-host prefixes don't exist on device).
@@ -628,7 +684,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         String x11SocketDir = rootDir.getPath() + "/usr/tmp";
         new File(x11SocketDir).mkdirs();
         envVars.put("WLR_X11_SOCKET_DIR", x11SocketDir);
-        envVars.put("GAMESCOPE_X11_DISPLAY", x11SocketDir + "/.X11-unix/X0");
+        envVars.put(LinuxFexHybrid.GAMESCOPE_X11_DISPLAY, x11SocketDir + "/.X11-unix/X0");
 
         File sessionIcd = new File(context.getFilesDir(), "gamescope/share/vulkan/icd.d/adrenotools_gamescope.aarch64.json");
         envVars.put("VK_ICD_FILENAMES", sessionIcd.getAbsolutePath());
@@ -669,7 +725,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
     /** Mirrors XServerScreen.resolveGamescopeMode; a session override (setGamescopeModeOverride) wins to force X11 for the open-container session (the setup/pre-install session has no separate arm and follows the game arm). */
     private boolean isGamescopeMode() {
         if (gamescopeModeOverride != null) return gamescopeModeOverride;
-        if (container == null) return false;
+        if (container == null || LinuxFexHybrid.isEnabled(container)) return false;
         return Container.DISPLAY_SERVER_GAMESCOPE.equalsIgnoreCase(container.getDisplayServer());
     }
 

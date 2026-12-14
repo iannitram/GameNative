@@ -184,6 +184,9 @@ import app.gamenative.utils.SteamHostAuth
 import app.gamenative.utils.SteamInstallScriptRegistry
 import app.gamenative.utils.RedistComponents
 import app.gamenative.utils.RedistInstallerExtractor
+import app.gamenative.utils.ElfNeededPatcher
+import app.gamenative.utils.PackagePathPatcher
+import app.gamenative.utils.RawStoragePath
 import app.gamenative.utils.WinComponentInstall
 import app.gamenative.utils.BrightnessManager
 import app.gamenative.utils.SteamTokenLogin
@@ -255,6 +258,7 @@ import com.winlator.xenvironment.components.ALSAServerComponent
 import com.winlator.xenvironment.components.BionicProgramLauncherComponent
 import com.winlator.xenvironment.components.GlibcProgramLauncherComponent
 import com.winlator.xenvironment.components.GuestProgramLauncherComponent
+import com.winlator.xenvironment.components.LinuxFexHybrid
 import com.winlator.xenvironment.components.NetworkInfoUpdateComponent
 import com.winlator.xenvironment.components.MicrophoneComponent
 import com.winlator.xenvironment.components.PulseAudioComponent
@@ -486,16 +490,38 @@ private fun extractExecutableBasename(path: String): String {
     return normalizeProcessName(path)
 }
 
-private fun windowMatchesExecutable(window: Window, targetExecutable: String): Boolean {
+private fun windowMatchesExecutable(window: Window, targetExecutable: String, byProcess: Boolean = false): Boolean {
     if (targetExecutable.isBlank()) return false
     val normalizedTarget = normalizeProcessName(targetExecutable)
     val candidates = listOf(window.name, window.className)
-    return candidates.any { candidate ->
+    val byName = candidates.any { candidate ->
         candidate.split('\u0000')
             .asSequence()
             .map { normalizeProcessName(it) }
             .any { it == normalizedTarget }
     }
+    return byName || (byProcess && processRunsExecutable(window.processId, normalizedTarget))
+}
+
+/** Command lines of the processes that mapped windows of the x86-64 Wine, by process id. */
+private val x64WindowCommandLines = java.util.concurrent.ConcurrentHashMap<Int, String>()
+
+/**
+ * The x86-64 Wine of a hybrid launch names its windows steam_proton or steam_app_<id> instead of the
+ * executable, so its windows are matched through the process that owns them. The command line is read
+ * when the window is mapped, since the process can be gone by the time the window is unmapped.
+ */
+private fun rememberX64WindowProcess(window: Window) {
+    if (window.processId <= 0 || !window.className.startsWith("steam_")) return
+    runCatching { String(File("/proc/${window.processId}/cmdline").readBytes()) }.getOrNull()
+        ?.let { x64WindowCommandLines[window.processId] = it }
+}
+
+private fun processRunsExecutable(pid: Int, normalizedTarget: String): Boolean {
+    if (pid <= 0) return false
+    val args = x64WindowCommandLines[pid]
+        ?: runCatching { String(File("/proc/$pid/cmdline").readBytes()) }.getOrNull() ?: return false
+    return args.split('\u0000').any { normalizeProcessName(it) == normalizedTarget }
 }
 
 private val REAL_STEAM_PROCESSES = setOf(
@@ -1086,7 +1112,7 @@ fun XServerScreen(
         val targetExecutable = extractExecutableBasename(
             rockstarExecutable ?: if (container.isLaunchRealSteam && realSteamGameExecutable.isNotEmpty()) realSteamGameExecutable else container.executablePath,
         )
-        if (!windowMatchesExecutable(window, targetExecutable)) return
+        if (!windowMatchesExecutable(window, targetExecutable, LinuxFexHybrid.isEnabled(container))) return
         Timber.i("Exit watch started for $targetExecutable (unmapped class=${window.className})")
 
         ui.exitWatchJob = CoroutineScope(Dispatchers.IO).launch {
@@ -2183,6 +2209,7 @@ fun XServerScreen(
                 usrGlibc,
                 mouseDragCompatibility,
             )
+            xServerToUse.setFreeExtensionResourcesOnClose(LinuxFexHybrid.isEnabled(container))
 
             // VirGL containers always need GL (shared EGL context for the
             // VirGL passthrough). Default to the legacy GL renderer for all
@@ -2425,6 +2452,7 @@ fun XServerScreen(
 
                         override fun onMapWindow(window: Window) {
                             if (getxServer().isDesktopWindow(window)) refreshTouchTransform()
+                            if (LinuxFexHybrid.isEnabled(container)) rememberX64WindowProcess(window)
                             if (window.isApplicationWindow()) runCatching { windowActivity.onWindowMapped(window) }
                             Timber.i(
                                 "onMapWindow:" +
@@ -2612,6 +2640,8 @@ fun XServerScreen(
 
                             changeWineAudioDriver(xServerState.value.audioDriver, container, ImageFs.find(context))
                             setImagefsContainerVariant(context, container)
+                            // After every extraction step (imagefs, Proton, graphics driver), before Wine starts.
+                            PackagePathPatcher.patchImageFs(context)
                             PluviaApp.xEnvironment = setupXEnvironment(
                                 context,
                                 appId,
@@ -4753,6 +4783,12 @@ private fun setupXEnvironment(
         for (drive in container.drivesIterator()) {
             Timber.i("Binding drive ${drive[0]} with path of ${drive[1]}")
             bindingPaths.add(drive[1])
+            // proot (glibc) only resolves paths that are bound, so the raw SD card path needs its own bind.
+            val rawDrivePath = RawStoragePath.rawPathFor(drive[1])
+            if (rawDrivePath != drive[1]) {
+                Timber.i("Binding drive ${drive[0]} raw path $rawDrivePath")
+                bindingPaths.add(rawDrivePath)
+            }
         }
         guestProgramLauncherComponent.bindingPaths = bindingPaths.toTypedArray()
         guestProgramLauncherComponent.box64Version = container.box64Version
@@ -4777,7 +4813,8 @@ private fun setupXEnvironment(
                 containerVariantChanged = containerVariantChanged,
                 onError = onGameLaunchError
             )
-            if (container.isLaunchHeadlessSteam && gameSource == GameSource.STEAM && !bootToContainer) {
+            // Hybrid runs the game's files as shipped; the pass rewrites the executable.
+            if (container.isLaunchHeadlessSteam && gameSource == GameSource.STEAM && !bootToContainer && !LinuxFexHybrid.isEnabled(container)) {
                 runSteamHostCegPass(appId, imageFs, guestProgramLauncherComponent, onGameLaunchError)
             }
             if (guestProgramLauncherComponent is BionicProgramLauncherComponent && !bootToContainer && !testGraphics) {
@@ -5964,7 +6001,9 @@ private fun unpackExecutableFile(
             // a:/.../GameDir/orig_dll_path.txt  (same dir as the EXE inside A:)
             val origTxtFile  = File("${imageFs.wineprefix}/dosdevices/a:/orig_dll_path.txt")
 
-            if (origTxtFile.exists()) {
+            if (LinuxFexHybrid.isEnabled(container)) {
+                Timber.i("Skipping interface generation (hybrid launch)")
+            } else if (origTxtFile.exists()) {
                 val relDllPaths = origTxtFile.readLines().map { it.trim() }.filter { it.isNotBlank() }
                 if (relDllPaths.isNotEmpty()) {
                     Timber.i("Found ${relDllPaths.size} DLL path(s) in orig_dll_path.txt")
@@ -6152,6 +6191,8 @@ private suspend fun setupWineSystemFiles(
     onExtractFileListener: OnExtractFileListener?,
     gameSession: Boolean,
 ) {
+    // One verdict per SD card volume per launch, so a revoked grant or an ejected card is noticed.
+    RawStoragePath.resetCache()
     val imageFs = ImageFs.find(context)
     val appVersion = AppUtils.getVersionCode(context).toString()
     val imgVersion = imageFs.getVersion().toString()
@@ -7033,6 +7074,8 @@ private suspend fun extractGraphicsDriverFiles(
                     } else {
                         extractGraphicsDriverComponent(context, wrapperComponentId, rootDir!!)
                     }
+                    // Upstream's rebuilt adrenotools libs list an unused libandroid.so as NEEDED; drop it.
+                    ElfNeededPatcher.patchWrapperLibs(File(rootDir, "usr/lib"))
                     // After success, save the new version so we don't re-extract next time.
                     container.putExtra("lastInstalledMainWrapper", mainWrapperSelection)
                     container.saveData()

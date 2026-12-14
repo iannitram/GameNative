@@ -292,6 +292,12 @@ public class WinHandler {
         this.xServerView = xServerView;
         this.controllerManager = ControllerManager.getInstance();
         this.activity = xServerView.getContext();
+        // evshim falls back to /data/data/app.gamenative/files when this is unset, which is wrong for other application ids.
+        try {
+            android.system.Os.setenv("EVSHIM_BASE_PATH", activity.getFilesDir().getPath(), false);
+        } catch (android.system.ErrnoException e) {
+            Log.w("WinHandler", "Could not set EVSHIM_BASE_PATH", e);
+        }
         this.currentControllerId = -1;
         for (int i = 0; i < rumbleDeviceIds.length; i++) {
             rumbleDeviceIds[i] = -1;
