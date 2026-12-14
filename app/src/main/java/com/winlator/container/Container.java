@@ -450,9 +450,25 @@ public class Container {
         this.launchImmersiveMode = launchImmersiveMode;
     }
 
-    /** The x86-64 mode runs with the Steam client, whatever the stored setting says. */
+    /**
+     * The headless Steam host only runs inside the store package: under any other application id
+     * it stops with "client environment invalid" before it logs on. Tests may change this.
+     */
+    static boolean headlessHostAvailable =
+            app.gamenative.utils.PackagePathPatcher.STORE_PACKAGE.equals(app.gamenative.BuildConfig.APPLICATION_ID);
+
+    /** True when the stored setting asks for the headless host and this build can't run it. */
+    private boolean headlessFallsBackToBionic() {
+        return !headlessHostAvailable && launchRealSteam && !isAnticheatEnabled()
+                && STEAM_TYPE_HEADLESS.equals(steamType);
+    }
+
+    /**
+     * The x86-64 mode runs with the Steam client, whatever the stored setting says. A headless
+     * setting in a build that can't run the headless host launches bionic Steam instead.
+     */
     public boolean isLaunchRealSteam() {
-        return launchRealSteam || isAnticheatEnabled();
+        return (launchRealSteam && !headlessFallsBackToBionic()) || isAnticheatEnabled();
     }
 
     /** The stored setting, without the x86-64 mode's launch-time choice. */
@@ -470,7 +486,7 @@ public class Container {
     }
 
     public boolean isLaunchBionicSteam() {
-        return launchBionicSteam && !isAnticheatEnabled();
+        return (launchBionicSteam || headlessFallsBackToBionic()) && !isAnticheatEnabled();
     }
 
     /** The stored setting, without the x86-64 mode's launch-time choice. */

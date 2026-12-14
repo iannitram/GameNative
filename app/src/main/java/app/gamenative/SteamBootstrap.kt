@@ -5,6 +5,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
+import timber.log.Timber
 
 object SteamBootstrap {
 
@@ -118,19 +119,91 @@ object SteamBootstrap {
     private fun pidOf(p: Process): Int? =
         runCatching { p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p) }.getOrNull()
 
-    fun prepareApp(appId: Int) {
+    /** How many times [prepareApp] starts the host before it gives up. */
+    internal const val HOST_ATTEMPTS = 4
+
+    /**
+     * Runs [attempt] until it reports [ProcessStatus.Ready], at most [attempts] times, and returns
+     * the last status. The host picks its connection to Steam at random and one of its choices can
+     * fail, so a failed logon is worth another start. [beforeRetry] gets the number of the attempt
+     * that just failed.
+     */
+    internal fun startWithRetries(
+        attempts: Int,
+        beforeRetry: (Int) -> Unit = {},
+        attempt: () -> ProcessStatus,
+    ): ProcessStatus {
+        var status: ProcessStatus = ProcessStatus.Closed
+        for (n in 1..attempts) {
+            status = attempt()
+            if (status is ProcessStatus.Ready) return status
+            if (n < attempts) beforeRetry(n)
+        }
+        return status
+    }
+
+    /**
+     * [configVdf] without the Steam client's record of its last connection attempt: the
+     * `RecentWebSocket*Failures` values and the `CMWebSocket` ping block. With that record in
+     * place a host started seconds later skips its random choice between UDP and WebSockets and
+     * repeats the connection that just failed.
+     */
+    internal fun withoutConnectionChoice(configVdf: String): String {
+        val kept = ArrayList<String>()
+        var skipDepth = -1 // -1: copying; 0: block name seen, waiting for "{"; >0: inside the block
+        for (line in configVdf.split('\n')) {
+            val t = line.trim()
+            when {
+                skipDepth == 0 && t == "{" -> skipDepth = 1
+                skipDepth > 0 -> if (t == "{") skipDepth++ else if (t == "}" && --skipDepth == 0) skipDepth = -1
+                t == "\"CMWebSocket\"" -> skipDepth = 0
+                t.startsWith("\"RecentWebSocket443Failures\"") || t.startsWith("\"RecentWebSocketNon443Failures\"") -> {}
+                else -> { skipDepth = -1; kept.add(line) }
+            }
+        }
+        return kept.joinToString("\n")
+    }
+
+    private fun forgetConnectionChoice(configVdf: File) {
+        runCatching {
+            if (!configVdf.isFile) return
+            val text = configVdf.readText()
+            val cleaned = withoutConnectionChoice(text)
+            if (cleaned != text) configVdf.writeText(cleaned)
+        }.onFailure { Timber.w(it, "Could not reset the Steam connection record in %s", configVdf) }
+    }
+
+    /** Starts the host for [appId] and waits for it to log on. True when the host is ready. */
+    fun prepareApp(appId: Int): Boolean {
         val cfg = hostCfg
-        if (!initialized || cfg == null || appId <= 0) return
-        stopHost()
+        if (!initialized || cfg == null || appId <= 0) return false
 
         val hostBin = File(cfg.context.applicationInfo.nativeLibraryDir, "libsteambootstrap.so")
-        if (!hostBin.exists()) return
+        if (!hostBin.exists()) return false
+
+        val status = startWithRetries(
+            attempts = HOST_ATTEMPTS,
+            beforeRetry = { n ->
+                Timber.w("Steam host attempt %d of %d did not log on; starting it again", n, HOST_ATTEMPTS)
+                // The host writes its config as it exits, so it has to be gone before the record is cleared.
+                stopHost()
+                forgetConnectionChoice(File(cfg.home, "Steam/config/config.vdf"))
+                try { Thread.sleep(1000) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+            },
+        ) { startHostOnce(cfg, hostBin, appId) }
+        if (status !is ProcessStatus.Ready) Timber.w("Steam host is not ready after %d attempts: %s", HOST_ATTEMPTS, status)
+        return status is ProcessStatus.Ready
+    }
+
+    /** One start of the host. Returns its status once it is ready, has failed, has exited or 60 s have passed. */
+    private fun startHostOnce(cfg: HostCfg, hostBin: File, appId: Int): ProcessStatus {
+        stopHost()
 
         val readyFile = File(cfg.context.cacheDir, "sb_host_ready").apply {
             delete()
             writeText("INIT")
         }
-        
+
         val logFile = File(cfg.context.cacheDir, "sb_host.log")
 
         val pb = ProcessBuilder(
@@ -151,22 +224,21 @@ object SteamBootstrap {
             if (cfg.steamId64 != 0L) put("SB_STEAMID64", cfg.steamId64.toString())
         }
 
-        val proc = try { pb.start() } catch (_: Throwable) { return }
+        val proc = try { pb.start() } catch (_: Throwable) { return ProcessStatus.Closed }
         hostProcess = proc
 
         val deadline = System.currentTimeMillis() + 60_000
         while (System.currentTimeMillis() < deadline) {
-            if (!proc.isAlive) return
-
             val status = getProcessStatus()
-            when (status) {
-                is ProcessStatus.Ready -> return
-                is ProcessStatus.Failed, is ProcessStatus.Closed -> return
-                is ProcessStatus.Init -> {}
-            }
+            if (status !is ProcessStatus.Init) return status
+            if (!proc.isAlive) return ProcessStatus.Closed
 
-            try { Thread.sleep(100) } catch (_: InterruptedException) { return }
+            try { Thread.sleep(100) } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return status
+            }
         }
+        return ProcessStatus.Init
     }
 
     fun getProcessStatus(): ProcessStatus {
